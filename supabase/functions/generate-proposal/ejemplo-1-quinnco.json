@@ -1,0 +1,366 @@
+{
+  "_ejemplo": "EL ESTÁNDAR DE LA CASA (propuesta mixta: rediseño web como tienda + pauta en Meta). Muestra la profundidad y la estructura que toda propuesta debe tener: punto de partida con diagnóstico, recorrido del cliente y beneficios; partes con 4 a 7 servicios bien detallados y un bloque de método; ruta de implementación; alcance; una sola sección de inversión; 4 requerimientos y 8 condiciones. Ojo: este cliente paga EN PRODUCTO (canje), por eso el valor es «∞ Quinnco»; en una propuesta normal ahí va el precio en dinero.",
+  "idioma": "es",
+  "titulo_pagina": "Propuesta · Motor Advertising × Quinnco",
+  "cliente": "Quinnco",
+  "marca": "QUINNCO",
+  "eyebrow": "Propuesta Comercial · Rediseño Web + Pauta en Meta · Quinnco · Noviembre 2026",
+  "intro": "Dos partes, un mismo objetivo: convertir el interés que Quinnco ya genera en Instagram en ventas que no dependan de responder cada mensaje. Una web rediseñada como tienda completa, medida de punta a punta, y una pauta en Meta que le lleve compradores todos los días.",
+  "cifras": [
+    { "valor": "∞ Quinnco", "nota": "Pago único · Web + pauta" },
+    { "valor": "$100.000", "nota": "COP / semana · Meta" }
+  ],
+  "secciones": [
+    {
+      "etiqueta": "Punto de Partida",
+      "titulo": "Se antoja en Instagram,",
+      "titulo_outline": "se enfría en el chat.",
+      "intro": "",
+      "fondo": "",
+      "bloques": [
+        {
+          "tipo": "estrategia",
+          "lead": "Quinnco ya tiene resuelto lo más difícil: *un producto que se antoja* y creadoras de contenido que lo muestran. Lo que falta es un camino corto entre el antojo y el pago.",
+          "parrafos": [
+            "Hoy cada venta pasa por un mensaje directo o un WhatsApp: alguien pregunta el precio, otro pregunta cuánto cuesta el envío a su ciudad, y la compra depende de que haya una respuesta a tiempo. Cada paso manual es una oportunidad para que el cliente se enfríe, y **nada de ese recorrido queda medido**: no se sabe cuántas personas llegaron, qué miraron ni por qué no compraron.",
+            "Esta propuesta ataca los dos frentes a la vez. La primera parte convierte la web en una **tienda que vende, cobra y mide por su cuenta**. La segunda pone a trabajar una pauta en Meta que lleva compradores hasta esa tienda, con el píxel conectando cada peso invertido con las ventas que genera."
+          ]
+        },
+        {
+          "tipo": "chips",
+          "variante": "flujo",
+          "titulo": "El recorrido que diseñamos para el comprador",
+          "items": [
+            { "icono": "📱", "nombre": "Ve el anuncio" },
+            { "icono": "🥣", "nombre": "Conoce el producto" },
+            { "icono": "🛒", "nombre": "Arma su pedido" },
+            { "icono": "📦", "nombre": "Ve su envío" },
+            { "icono": "💳", "nombre": "Paga en línea" },
+            { "icono": "🚚", "nombre": "Recibe con guía" },
+            { "icono": "🔁", "nombre": "Vuelve a comprar" }
+          ]
+        },
+        {
+          "tipo": "pilares",
+          "items": [
+            { "icono": "🌙", "titulo": "Vende a toda hora", "texto": "La tienda cobra y confirma pedidos de día y de noche, también cuando nadie alcanza a responder un mensaje." },
+            { "icono": "🧺", "titulo": "Pedidos más grandes", "texto": "Combos, packs y envío gratis desde un monto de compra suben el valor de cada pedido." },
+            { "icono": "📊", "titulo": "Decisiones con datos", "texto": "Se sabe qué anuncio vende, qué página frena y en qué paso se pierde cada venta." },
+            { "icono": "🔁", "titulo": "Clientes que repiten", "texto": "Audiencias de compradores y remarketing para que quien probó Quinnco vuelva por más." }
+          ]
+        }
+      ]
+    },
+    {
+      "etiqueta": "Parte 1 · Arreglo & Rediseño Web",
+      "titulo": "Una tienda",
+      "titulo_outline": "que vende sola.",
+      "intro": "Arreglamos lo que hoy falla y rediseñamos la web de Quinnco como una **tienda completa**: el cliente elige su presentación, ve el costo del envío, paga en línea y recibe la confirmación sin escribir un solo mensaje. Todo el recorrido queda medido para mejorarlo mes a mes.",
+      "fondo": "",
+      "bloques": [
+        {
+          "tipo": "servicios",
+          "items": [
+            {
+              "titulo": "Diagnóstico & Arreglo",
+              "tags": ["Auditoría", "Velocidad", "Errores"],
+              "detalles": [
+                "Revisión completa de la web actual: enlaces rotos, errores, formularios y botones que no responden",
+                "Medición de la **velocidad de carga en celular** y optimización de imágenes y código",
+                "Corrección de todo lo que hoy impide comprar o genera desconfianza",
+                "Informe del diagnóstico con lo encontrado y lo corregido"
+              ]
+            },
+            {
+              "titulo": "Rediseño con Identidad Quinnco",
+              "tags": ["Marca", "Producto", "Celular primero"],
+              "detalles": [
+                "Diseño nuevo con la identidad de Quinnco: sus colores, su tipografía y la fotografía de producto como protagonista",
+                "La promesa al frente desde la portada: **ingrediente simple, sabor elevado y sin azúcar añadido**",
+                "Ficha de cada presentación con fotos, contenido, ingredientes, información nutricional e ideas de uso",
+                "Sección de recetas e ideas de consumo con el contenido que Quinnco ya produce en Instagram",
+                "Opiniones de clientes y contenido de creadoras como **prueba social** visible",
+                "Diseño pensado primero para celular, que es por donde llega la gente desde Instagram"
+              ]
+            },
+            {
+              "titulo": "Varias Formas de Comprar",
+              "tags": ["Catálogo", "Combos", "WhatsApp", "Cupones"],
+              "detalles": [
+                "Catálogo con cada **presentación y combo**, su precio y su botón de compra",
+                "**Compra directa en la web** en pocos pasos, sin obligar al cliente a crear una cuenta",
+                "**Pedido por WhatsApp** con el carrito ya armado, para quien prefiere hablar antes de pagar",
+                "Combos y packs pensados para subir el valor de cada pedido",
+                "**Cupones de descuento** para lanzamientos, campañas y creadoras, que además muestran cuántas ventas trae cada una"
+              ]
+            },
+            {
+              "titulo": "Pagos con Tarjeta",
+              "tags": ["Pasarela", "Crédito & débito", "PSE · Nequi"],
+              "detalles": [
+                "Integración de una **pasarela de pagos colombiana** (Wompi, Mercado Pago o la que mejor se ajuste a Quinnco)",
+                "Pago con **tarjeta de crédito y débito**, más los medios que habilite la pasarela, como PSE o Nequi",
+                "Pago seguro procesado por la pasarela: la web nunca guarda los datos de las tarjetas",
+                "Confirmación por correo al cliente y **aviso inmediato del pedido pagado** al equipo",
+                "El dinero llega directo a la cuenta de Quinnco; Motor Advertising no intermedia los pagos"
+              ]
+            },
+            {
+              "titulo": "Envíos Bien Cuadrados",
+              "tags": ["Tarifas por zona", "Envío gratis", "Despacho"],
+              "detalles": [
+                "Tarifas configuradas por ciudad o zona: el **costo del envío se calcula en el carrito**, antes de pagar",
+                "Envío gratis desde un monto de compra, si Quinnco decide usarlo",
+                "Tiempos de entrega estimados por zona, visibles desde la ficha del producto",
+                "Datos de entrega completos y validados (dirección, barrio, ciudad y teléfono) para evitar envíos fallidos",
+                "Pedidos ordenados por estado (pagado, despachado, entregado) y **aviso de despacho** al cliente con su número de guía"
+              ]
+            },
+            {
+              "titulo": "Tracking Completo",
+              "tags": ["Mapas de calor", "Embudo", "Grabaciones"],
+              "detalles": [
+                "**Mapas de calor** de clics y de scroll en cada página: los puntos calientes y lo que nadie alcanza a ver",
+                "**Hasta dónde llegan**: embudo de producto, carrito, envío, pago y compra, con el paso exacto en el que se va cada visitante",
+                "Abandono de carrito medido: cuántos pedidos se arman y cuántos se pagan",
+                "Grabaciones anónimas de sesiones para ver los tropiezos reales de los compradores",
+                "Google Analytics 4 y Microsoft Clarity, herramientas sin costo de licencia"
+              ]
+            },
+            {
+              "titulo": "Píxel de Meta",
+              "tags": ["Píxel", "API de Conversiones", "Audiencias"],
+              "detalles": [
+                "Píxel con los eventos de compra: vista de producto, agregar al carrito, inicio de pago y compra, con el valor de cada pedido",
+                "**API de Conversiones** cuando la plataforma de la web lo permita, para no perder ventas por bloqueadores y navegadores",
+                "Claridad entre pauta y web: **cuántas ventas y cuánto dinero** trae cada peso invertido en Meta",
+                "Audiencias de visitantes, carritos abandonados y compradores, para remarketing y recompra",
+                "Públicos similares a los compradores de Quinnco cuando el píxel acumule ventas suficientes"
+              ]
+            }
+          ]
+        },
+        {
+          "tipo": "pasos",
+          "titulo": "Mejora continua · el ciclo que se repite cada mes",
+          "items": [
+            { "num": "", "titulo": "Medir", "texto": "Mapas de calor, embudo y píxel registran qué hace cada visitante y qué vende cada anuncio.", "hito": false, "icono": "" },
+            { "num": "", "titulo": "Encontrar", "texto": "Ubicamos dónde se va la gente: la sección que nadie mira, el paso del pago que frena, la presentación que no convence.", "hito": false, "icono": "" },
+            { "num": "", "titulo": "Ajustar", "texto": "Cambiamos textos, fotos, orden, botones u ofertas de envío donde los datos lo indiquen.", "hito": false, "icono": "" },
+            { "num": "", "titulo": "Comprobar", "texto": "Medimos de nuevo para confirmar que el cambio mejoró las ventas; si no lo hizo, se revierte.", "hito": false, "icono": "" }
+          ]
+        }
+      ]
+    },
+    {
+      "etiqueta": "Parte 2 · Pauta en Meta",
+      "titulo": "Pauta que",
+      "titulo_outline": "se mide.",
+      "intro": "Esta parte es de **gestión de campañas**: Quinnco produce los artes y Motor Advertising diseña la estrategia, monta los anuncios, los optimiza cada semana y mide sus ventas reales con el píxel de la web. Con $100.000 semanales, cada peso tiene que trabajar donde vende.",
+      "fondo": "",
+      "bloques": [
+        {
+          "tipo": "chips",
+          "titulo": "El set de artes que entrega Quinnco · 2 videos + 2 estáticos por video",
+          "items": [
+            { "icono": "🎬", "nombre": "Video 1" },
+            { "icono": "🖼️", "nombre": "Estático 1 · A" },
+            { "icono": "🖼️", "nombre": "Estático 1 · B" },
+            { "icono": "🎬", "nombre": "Video 2" },
+            { "icono": "🖼️", "nombre": "Estático 2 · A" },
+            { "icono": "🖼️", "nombre": "Estático 2 · B" }
+          ]
+        },
+        {
+          "tipo": "servicios",
+          "items": [
+            {
+              "titulo": "Estrategia & Estructura",
+              "tags": ["Ventas", "Públicos", "Remarketing"],
+              "detalles": [
+                "Campaña de ventas con **dos líneas creativas**: cada video con sus dos estáticos, 6 anuncios rotando al tiempo",
+                "Públicos con intención real: alimentación saludable, desayunos, vida fitness, snacks y productos sin azúcar",
+                "Segmentación por las ciudades a las que Quinnco envía, para no pagar por clics que no pueden comprar",
+                "**Remarketing** a quienes visitaron la web o dejaron el carrito, gracias al píxel",
+                "Públicos similares a los compradores cuando el píxel acumule ventas suficientes"
+              ]
+            },
+            {
+              "titulo": "Montaje & Copies",
+              "tags": ["Anuncios", "Copies", "Pruebas"],
+              "detalles": [
+                "Revisión técnica de los artes antes de publicar: medidas, duración, textos legibles y zonas seguras",
+                "Textos, titulares y llamados a la acción **escritos por Motor Advertising** para cada anuncio",
+                "Varias versiones de texto para probar qué mensaje vende más: el sabor, lo saludable o lo práctico",
+                "Destino a la ficha del producto en la web; mientras el rediseño está en curso, a WhatsApp o al perfil de Instagram"
+              ]
+            },
+            {
+              "titulo": "Optimización Semanal",
+              "tags": ["Costo por compra", "Presupuesto", "Desgaste"],
+              "detalles": [
+                "Revisión cada semana de cada anuncio: alcance, clics, costo por clic, carritos y compras",
+                "El presupuesto se mueve hacia **la línea creativa y los públicos que más venden**",
+                "Se pausan los anuncios que no rinden y se refuerzan los que sí",
+                "Alerta de desgaste (frecuencia alta, costo en aumento) para pedir a tiempo un set nuevo de artes"
+              ]
+            },
+            {
+              "titulo": "Medición & Reportes",
+              "tags": ["Ventas atribuidas", "Retorno", "Reporte mensual"],
+              "detalles": [
+                "Ventas atribuidas con el píxel: compras, **valor vendido** y costo por compra",
+                "**Retorno de la pauta**: cuántos pesos vende cada peso invertido",
+                "Reporte mensual de resultados, con lectura y recomendaciones, en su perfil de motoradvertising.co",
+                "Cruce de pauta y web: lo que muestra el tracking alimenta los ajustes de la tienda, y al revés"
+              ]
+            }
+          ]
+        },
+        {
+          "tipo": "alcance",
+          "incluye": {
+            "titulo": "Especificaciones de los artes",
+            "items": [
+              "**Videos** verticales 9:16 (1080 × 1920 px), de 15 a 30 segundos",
+              "**Gancho en los primeros 3 segundos**: el producto o el antojo, antes que el logo",
+              "**Subtítulos** o texto en pantalla: la mayoría ve los videos sin sonido",
+              "**Estáticos** de 1080 × 1350 px (4:5) para el feed y, si es posible, también en 9:16 para historias",
+              "Textos y logo lejos de los bordes superior e inferior (zonas seguras)",
+              "MP4 para video; JPG o PNG para estáticos, en la máxima calidad"
+            ]
+          },
+          "excluye": {
+            "titulo": "Recomendación de la casa",
+            "texto": "Los videos con creadoras (UGC) que Quinnco ya produce suelen ser **el mejor material para pauta**: se sienten como una recomendación y no como un anuncio. Si un video funciona en orgánico, es candidato natural para uno de los dos videos de la campaña."
+          }
+        },
+        {
+          "tipo": "resumen",
+          "titulo": "Cómo se reparte el presupuesto · punto de partida",
+          "filas": [
+            { "item": "Presupuesto semanal en Meta", "detalle": "Unos $14.300 diarios · unos $433.000 al mes", "valor": "$100.000", "nota": "COP · semanales" },
+            { "item": "Prospección · las dos líneas creativas", "detalle": "Personas que aún no conocen Quinnco, en las ciudades con envío", "valor": "70 %", "nota": "unos $70.000 / semana" },
+            { "item": "Remarketing · visitantes y carritos", "detalle": "Quienes visitaron la web o dejaron un pedido sin pagar", "valor": "30 %", "nota": "unos $30.000 / semana" }
+          ],
+          "aclaracion": "Es el reparto inicial. Mientras el píxel no tenga visitantes suficientes, **todo va a prospección**; después, cada semana el presupuesto se mueve hacia lo que más vende."
+        }
+      ]
+    },
+    {
+      "etiqueta": "Ruta de Implementación",
+      "titulo": "Paso a paso,",
+      "titulo_outline": "sin improvisar.",
+      "intro": "La tienda queda en línea en **15 días hábiles** contados desde la recepción de accesos y contenidos. La pauta no espera a la web: arranca en cuanto lleguen los artes.",
+      "fondo": "",
+      "bloques": [
+        {
+          "tipo": "pasos",
+          "items": [
+            { "num": "", "titulo": "Días 1 a 3 · Accesos, diagnóstico & pauta", "texto": "Recibimos los accesos, revisamos la web actual y entregamos el diagnóstico. En paralelo revisamos los artes y montamos la campaña con destino a WhatsApp o Instagram.", "hito": false, "icono": "" },
+            { "num": "", "titulo": "Días 4 a 9 · Rediseño & catálogo", "texto": "Diseño nuevo, fichas de cada presentación, combos, recetas y prueba social, primero en celular.", "hito": false, "icono": "" },
+            { "num": "", "titulo": "Día 10 · Revisión intermedia", "texto": "Quinnco revisa la tienda completa y pide los ajustes que considere antes de conectar pagos y envíos.", "hito": true, "icono": "🔍" },
+            { "num": "", "titulo": "Días 11 a 14 · Pagos, envíos & medición", "texto": "Pasarela de pagos, tarifas de envío, tracking completo y píxel instalados y probados con compras de prueba de punta a punta.", "hito": false, "icono": "" },
+            { "num": "", "titulo": "Día 15 · Lanzamiento de la tienda", "texto": "La tienda queda en línea y la pauta pasa a llevar compradores a la web, con el píxel midiendo cada venta.", "hito": true, "icono": "🚀" },
+            { "num": "", "titulo": "Cada semana · Optimización de la pauta", "texto": "Revisión de anuncios y públicos, y presupuesto hacia lo que más vende.", "hito": false, "icono": "" },
+            { "num": "", "titulo": "Cada mes · Mejora continua & reporte", "texto": "Lectura de mapas de calor, embudo y píxel, ajustes en la tienda y reporte de resultados de la pauta.", "hito": false, "icono": "" }
+          ]
+        }
+      ]
+    },
+    {
+      "etiqueta": "Alcance",
+      "titulo": "Lo que incluye",
+      "titulo_outline": "y lo que no.",
+      "intro": "",
+      "fondo": "",
+      "bloques": [
+        {
+          "tipo": "alcance",
+          "incluye": {
+            "titulo": "Incluye",
+            "items": [
+              "Diagnóstico, arreglo y **rediseño completo** de la web de Quinnco",
+              "Catálogo con presentaciones, combos, cupones y pedido por WhatsApp",
+              "Integración de la **pasarela de pagos** y configuración de los envíos",
+              "**Tracking completo** (mapas de calor, embudo y grabaciones) y píxel de Meta",
+              "Mejora continua mensual, mantenimiento y soporte de la web",
+              "Estrategia, montaje, copies, **optimización semanal** y reportes de la pauta en Meta"
+            ]
+          },
+          "excluye": {
+            "titulo": "No incluye",
+            "items": [
+              "Producción de los artes de la pauta (videos y estáticos): los entrega Quinnco",
+              "El presupuesto de pauta ($100.000 semanales), que se paga directamente a Meta",
+              "Dominio, hosting o plan de la plataforma de la tienda",
+              "Comisiones de la pasarela por cada venta y costos de la transportadora",
+              "Fotografía profesional de producto y contenido orgánico para redes",
+              "Pauta en Google, TikTok u otras plataformas distintas de Meta"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "etiqueta": "Inversión",
+      "titulo": "Un solo pago,",
+      "titulo_outline": "en producto.",
+      "intro": "Las dos partes funcionan como **un solo servicio con un solo pago**: no hay fee mensual ni pagos en dinero a Motor Advertising.",
+      "fondo": "",
+      "bloques": [
+        {
+          "tipo": "precios",
+          "pegado": false,
+          "items": [
+            {
+              "etiqueta": "Pago por las Partes 1 y 2 · en producto",
+              "valor": "∞ Quinnco",
+              "unidad": "Ilimitado · refill cada vez que sea necesario",
+              "nota": "Motor Advertising recibe **Quinnco sin límite, con reposición cada vez que se acabe**, mientras el servicio esté activo. Cubre todo el alcance: el rediseño y la tienda, el tracking, el píxel, la mejora continua mensual y la gestión completa de la pauta en Meta.",
+              "suave": false
+            },
+            {
+              "etiqueta": "Presupuesto de pauta en Meta",
+              "valor": "$100.000",
+              "unidad": "COP · semanales · unos $433.000 al mes",
+              "nota": "Es el dinero que se invierte en los anuncios. Motor Advertising lo administra, pero **se paga directamente a Meta** con la tarjeta de Quinnco registrada en la cuenta publicitaria; no hace parte del pago ni pasa por Motor Advertising.",
+              "suave": true
+            }
+          ]
+        },
+        { "tipo": "total", "etiqueta": "Pago a Motor Advertising · Partes 1 y 2", "valor": "∞ Quinnco ilimitado", "nota": "" }
+      ]
+    }
+  ],
+  "requerimientos": {
+    "titulo": "Para",
+    "titulo_outline": "arrancar.",
+    "items": [
+      { "titulo": "Web & cuentas", "texto": "Acceso a la web actual, al dominio y al hosting o plataforma, y la cuenta de la pasarela de pagos a nombre de la empresa (la pasarela pide documentos del negocio para habilitarla)." },
+      { "titulo": "Producto & contenido", "texto": "Logotipo, fotos de cada presentación, precios, combos, ingredientes e información nutricional, y las recetas o videos que quieran mostrar en la web." },
+      { "titulo": "Envíos", "texto": "Ciudades a las que envían, tarifas por ciudad o zona, la transportadora que usan, tiempos de entrega y el monto de envío gratis si quieren ofrecerlo." },
+      { "titulo": "Pauta & artes", "texto": "Acceso como socio al portafolio comercial de Meta, a la cuenta publicitaria y a las páginas de Instagram y Facebook, la tarjeta registrada y los 6 artes." }
+    ]
+  },
+  "condiciones": {
+    "titulo": "Reglas del",
+    "titulo_outline": "juego.",
+    "items": [
+      { "icono": "🥣", "titulo": "Forma de pago", "texto": "Un solo pago en producto por las dos partes: Quinnco ilimitado, con reposición (refill) cada vez que sea necesario, mientras el servicio esté activo. Cuando el servicio termina, termina también el pago." },
+      { "icono": "🌐", "titulo": "Costos de terceros", "texto": "Dominio, hosting o plan de la plataforma, comisiones de la pasarela por cada venta, envíos y el presupuesto de pauta los paga Quinnco directamente a cada proveedor. Asesoramos en la elección de cada uno." },
+      { "icono": "🎬", "titulo": "Artes de la pauta", "texto": "Los produce Quinnco: 2 videos y 2 estáticos por video, con las especificaciones de esta propuesta. Cuando los anuncios se desgasten, pedimos un set nuevo con la misma estructura." },
+      { "icono": "🛠️", "titulo": "Entrega & revisión", "texto": "La tienda se entrega en 15 días hábiles desde la recepción de accesos y contenidos, con una revisión intermedia el día 10. Después siguen los ajustes, el mantenimiento y el soporte mientras el servicio esté activo." },
+      { "icono": "📈", "titulo": "Resultados", "texto": "Las ventas dependen también del producto, los precios, el costo del envío y los tiempos de despacho. Recomendamos al menos 3 meses de pauta para leer resultados consistentes y ajustar con datos." },
+      { "icono": "🔒", "titulo": "Datos & privacidad", "texto": "El tracking es anónimo: los mapas de calor y las grabaciones ocultan los datos personales y la web incluye su aviso de privacidad y política de tratamiento de datos." },
+      { "icono": "🗝️", "titulo": "Propiedad de las cuentas", "texto": "La web, el dominio, la pasarela, el píxel y la cuenta publicitaria quedan a nombre de Quinnco. Motor Advertising trabaja con accesos de socio que se retiran al terminar el servicio." },
+      { "icono": "📆", "titulo": "Vigencia & terminación", "texto": "Propuesta emitida el 26 de noviembre de 2026 para Quinnco, válida por dos (2) semanas. El servicio puede terminarse por cualquiera de las partes con 15 días de preaviso. Cualquier cambio de alcance se acuerda por escrito antes de ejecutarse." }
+    ]
+  },
+  "cierre": {
+    "lineas": ["Que lo prueben.", "Que lo compren.", "Que repitan."],
+    "texto": "Apruebe esta propuesta y en 15 días hábiles Quinnco tendrá una tienda en línea que cobra, calcula el envío y mide cada paso del comprador, con una pauta en Meta llevándole compradores y midiendo sus ventas. La estrategia, el diseño y la ejecución corren por cuenta de Motor Advertising.",
+    "cta": "Aceptar propuesta"
+  },
+  "pie": { "copyright": "© 2026 Motor Advertising · Confidencial", "lema": "Your brand. Our engine." }
+}

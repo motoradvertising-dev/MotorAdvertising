@@ -369,6 +369,12 @@ section { padding: 8vh 6vw; position: relative; }
 }
 
 /* ─── CHIPS (p. ej. las 9 especialidades) ─── */
+/* Pagos ilimitados / en producto: el símbolo ∞ con DM Sans (Barlow no lo trae) */
+.inf { font-family: 'DM Sans', sans-serif; font-weight: 400; letter-spacing: 0; font-size: .9em; }
+
+/* Un encabezado pequeño pega con el bloque que presenta */
+.esp-head + .resumen-box, .esp-head + .reqs-grid, .esp-head + .steps, .esp-head + .flow { margin-top: 0; }
+
 .esp-head {
   font-family: 'Barlow Condensed', sans-serif;
   font-size: 13px; font-weight: 300;

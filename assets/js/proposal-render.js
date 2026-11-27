@@ -33,7 +33,7 @@
 (function () {
     'use strict';
 
-    var CSS_VERSION = '1.1';
+    var CSS_VERSION = '1.2';
     var WA_PROPUESTAS = 'https://wa.link/x57gdn';
     var FONTS = 'https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,300;0,600;0,700;0,800;0,900;1,300&family=DM+Sans:wght@300;400;500&display=swap';
 
@@ -58,7 +58,12 @@
     function inline(s) {
         return esc(s)
             .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-            .replace(/(^|[^*\w])\*([^*\s][^*\n]{0,78}?[^*\s]|[^*\s])\*(?![*\w])/g, '$1<em>$2</em>');
+            .replace(/(^|[^*\w])\*([^*\s][^*\n]{0,78}?[^*\s]|[^*\s])\*(?![*\w])/g, '$1<em>$2</em>')
+            .replace(/∞/g, '<span class="inf">∞</span>');
+    }
+    // Encabezado pequeño opcional encima de un bloque (campo `titulo`).
+    function cabeza(b) {
+        return str(b.titulo) ? '<p class="esp-head reveal">' + inline(b.titulo) + '</p>' : '';
     }
     function str(v, def) { return typeof v === 'string' ? v : (v == null ? (def || '') : String(v)); }
     // Un ícono es un emoji corto; un texto largo no se pinta a 22px como si lo fuera.
@@ -246,7 +251,7 @@
         },
         // Resumen de inversión en filas (concepto · detalle · precio).
         resumen: function (b) {
-            return '<div class="resumen-box reveal">' + arr(b.filas).map(function (f) {
+            return cabeza(b) + '<div class="resumen-box reveal">' + arr(b.filas).map(function (f) {
                 f = obj(f);
                 return '<div class="resumen-row">' +
                     '<div><div class="rr-item">' + inline(f.item) + '</div>' +
@@ -268,7 +273,7 @@
         pasos: function (b) {
             var items = arr(b.items).slice(0, 12);
             if (items.length > 4) {
-                return '<div class="steps reveal">' + items.map(function (it, i) {
+                return cabeza(b) + '<div class="steps reveal">' + items.map(function (it, i) {
                     it = obj(it);
                     return '<div class="step' + (it.hito ? ' milestone' : '') + '">' +
                         '<div class="step-num">' + (str(it.num) ? esc(str(it.num).slice(0, 12)) : pad2(i + 1)) + '</div>' +
@@ -277,7 +282,7 @@
                 }).join('') + '</div>';
             }
             var cols = items.length === 2 ? ' cols-2' : items.length === 4 ? ' cols-4' : '';
-            return '<div class="reqs-grid reveal' + cols + '">' + items.map(function (it, i) {
+            return cabeza(b) + '<div class="reqs-grid reveal' + cols + '">' + items.map(function (it, i) {
                 it = obj(it);
                 return '<div class="req-card' + (it.hito ? ' hito' : '') + '"><div class="req-num">' + (str(it.num) ? esc(it.num) : pad2(i + 1)) + '</div>' +
                     '<h4>' + inline(it.titulo) + '</h4><p>' + inline(it.texto) + '</p></div>';
@@ -478,6 +483,7 @@
     // raras (bloques desconocidos que se omiten, títulos largos, conteos impares).
     function validar(contenido) {
         var errores = [], avisos = [];
+        var conAlcance = false;
         var c = obj(contenido);
         if (!str(c.cliente)) errores.push('Falta el nombre del cliente.');
         if (!arr(c.secciones).length) errores.push('La propuesta no tiene secciones.');
@@ -502,12 +508,16 @@
                 if (t === 'niveles' && arr(b.items).length > 4) avisos.push(n + ': hay más de 4 niveles; solo se muestran 4.');
                 if (t === 'tabla' && arr(b.columnas).length > 5) avisos.push(n + ': la tabla tiene más de 5 columnas y se desbordará en celular.');
                 if (t === 'servicios') arr(b.items).forEach(function (it) { if (str(obj(it).titulo).length > LIMITES.service_titulo) avisos.push(n + ': el servicio «' + str(obj(it).titulo).slice(0, 30) + '…» tiene un título muy largo.'); });
+                // Estándar de la casa: cada servicio bien explicado (4 a 6 detalles).
+                if (t === 'servicios') arr(b.items).forEach(function (it) { var d = arr(obj(it).detalles).length; if (d < 4) avisos.push(n + ': el servicio «' + str(obj(it).titulo).slice(0, 30) + '» tiene ' + d + (d === 1 ? ' detalle' : ' detalles') + '; el estándar de la casa es de 4 a 6.'); });
+                if (t === 'alcance') conAlcance = true;
             });
         });
+        if (arr(c.secciones).length && !conAlcance) avisos.push('Falta la sección de alcance (qué incluye y qué no): es parte del estándar de la casa.');
         var nr = arr(obj(c.requerimientos).items).length;
         if (nr === 1 || nr > 4) avisos.push('Requerimientos: se ven mejor 2 a 4 tarjetas (hay ' + nr + ').');
         var nc = arr(obj(c.condiciones).items).length;
-        if (nc && (nc < 4 || nc > 6)) avisos.push('Condiciones: la plantilla usa de 4 a 6 (hay ' + nc + ').');
+        if (nc && (nc < 6 || nc > 8)) avisos.push('Condiciones: el estándar de la casa es de 6 a 8 (hay ' + nc + ').');
         var lineas = arr(obj(c.cierre).lineas);
         if (lineas.length !== 3) avisos.push('El cierre debe tener exactamente 3 líneas (hay ' + lineas.length + ').');
         lineas.forEach(function (l) { if (str(l).length > LIMITES.linea_cierre) avisos.push('Línea del cierre muy larga: «' + str(l) + '».'); });
@@ -545,5 +555,5 @@
             'for(var j=0;j<els.length;j++)o.observe(els[j]);})();<\/script></body></html>';
     }
 
-    window.MotorProposal = { render: render, documento: documento, normalizar: normalizar, validar: validar, BLOQUES: Object.keys(BLOQUES), version: '1.1' };
+    window.MotorProposal = { render: render, documento: documento, normalizar: normalizar, validar: validar, BLOQUES: Object.keys(BLOQUES), version: '1.2' };
 })();

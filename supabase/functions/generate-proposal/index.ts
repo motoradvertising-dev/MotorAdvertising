@@ -35,13 +35,16 @@
  */
 
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { SYSTEM_PROMPT, EJEMPLO } from "./prompt.ts";
+import { SYSTEM_PROMPT, EJEMPLOS } from "./prompt.ts";
 
-// Prompt del sistema + (si hay ejemplo.json) una propuesta real completa como ejemplo de forma.
-const SYSTEM = SYSTEM_PROMPT + (EJEMPLO
-  ? "\n\n## 10. Ejemplo completo\n\nAsí es una propuesta terminada de la casa (web + closer para una IPS). Es un ejemplo de FORMA: " +
-    "estructura, longitud de los textos, tono, uso de los bloques y formato de precios. No copies sus textos, precios, cifras ni datos: " +
-    "cada propuesta se escribe desde cero con los apuntes y precios del cliente actual.\n\n" + EJEMPLO
+// Prompt del sistema + propuestas completas de la casa (ejemplo*.json) como ejemplos
+// de forma y de profundidad. El Ejemplo 1 es el estándar que toda propuesta iguala.
+const SYSTEM = SYSTEM_PROMPT + (EJEMPLOS.length
+  ? "\n\n## 10. Ejemplos completos\n\nPropuestas terminadas de la casa, en el JSON que debes producir. Son ejemplos de FORMA y de PROFUNDIDAD: " +
+    "estructura, cantidad y longitud de los textos, tono, uso de los bloques y formato de precios. El Ejemplo 1 es el estándar de la casa: " +
+    "toda propuesta debe verse igual de completa y bien armada. No copies sus textos, precios, cifras ni datos: cada propuesta se escribe " +
+    "desde cero con los apuntes y precios del cliente actual.\n\n" +
+    EJEMPLOS.map((e, i) => `### Ejemplo ${i + 1} · ${e.descripcion}\n\n${e.json}`).join("\n\n")
   : "");
 
 const SITE = "https://motoradvertising.co";
@@ -241,8 +244,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
           body: JSON.stringify({
             model,
             ...(isReasoning ? {} : { temperature: 0.4 }),
-            // Una propuesta completa ronda los 5.000 tokens; el tope solo frena respuestas desbocadas.
-            max_completion_tokens: isReasoning ? 20000 : 10000,
+            // Una propuesta con el estándar de la casa ronda los 6.000 a 8.000 tokens; el tope solo frena respuestas desbocadas.
+            max_completion_tokens: isReasoning ? 20000 : 12000,
             response_format: { type: "json_object" },
             messages: [
               { role: "system", content: SYSTEM },
