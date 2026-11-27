@@ -819,11 +819,71 @@
   .hero-sub { flex-wrap: wrap; }
   /* Pago en producto: el símbolo de infinito (Barlow no lo trae, se pinta con DM Sans) */
   .inf { font-family: 'DM Sans', sans-serif; font-weight: 400; letter-spacing: 0; }
-  .hero-badge strong.inf { font-size: clamp(34px, 3.8vw, 52px); line-height: .9; }
-  .pb-amount.inf { font-size: clamp(64px, 8vw, 108px); line-height: .8; margin-bottom: .9rem; }
-  .rr-precio .inf { font-size: 30px; line-height: 1; vertical-align: -2px; }
+  .hero-badge strong .inf, .pb-amount .inf, .total-bar strong .inf { font-size: .9em; vertical-align: .02em; margin-right: .05em; }
   .pb-amount { overflow-wrap: anywhere; }
   .service-title { overflow-wrap: break-word; }
+
+  /* Mejora continua y requerimientos en 4 tarjetas */
+  .reqs-grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .req-card h4 { overflow-wrap: break-word; }
+  .part .req-card { background: var(--dark); }
+
+  /* Recorrido del comprador (chips con flechas) */
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .5rem; }
+  .flow-chip {
+    display: inline-flex; align-items: center; gap: .5rem;
+    border: 1px solid var(--border); background: var(--dark);
+    padding: .6rem 1rem;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 16px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #2E2018;
+  }
+  .flow-ico { font-size: 16px; line-height: 1; }
+  .flow-sep { color: var(--green); font-size: 18px; line-height: 1; }
+
+  /* Listas en caja blanca e incluye / no incluye */
+  .list-box { background: var(--dark); border: 1px solid var(--border); padding: 2.2rem 2.5rem; }
+  .list-box h4, .excl-box h4 {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 22px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .06em;
+    margin-bottom: 1.2rem; color: #2E2018;
+  }
+  .list-box ul, .excl-box ul { list-style: none; }
+  .list-box ul li, .excl-box li {
+    font-size: 14.5px; color: #6E5E4A; line-height: 1.7;
+    padding: .55rem 0;
+    border-top: 1px solid rgba(111,74,42,0.12);
+  }
+  .list-box ul li:first-child, .excl-box li:first-child { border-top: none; padding-top: 0; }
+  .list-box ul li::before { content: '→ '; color: var(--green); font-size: 12.5px; }
+  .list-box ul li strong, .excl-box strong { color: #2E2018; font-weight: 500; }
+  .alcance-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.2rem; margin-top: 3.5rem; align-items: start; }
+  .excl-box { background: var(--off-black); border: 1px solid var(--border); padding: 2.2rem 2.5rem; }
+  .part-alt .excl-box { background: var(--black); }
+  .excl-box p { font-size: 14.5px; color: #6E5E4A; line-height: 1.7; }
+  .excl-box li::before { content: '✕ '; color: var(--muted); font-size: 12px; }
+
+  /* Ruta de implementación */
+  .steps { background: var(--dark); border: 1px solid var(--border); margin-top: 3rem; max-width: 880px; }
+  .step { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 1.2rem; align-items: start; padding: 1.3rem 1.6rem; border-top: 1px solid rgba(111,74,42,0.12); }
+  .step:first-child { border-top: none; }
+  .step.milestone { background: var(--green-dim); border-left: 2px solid var(--green); }
+  .step-num { font-family: 'Barlow Condensed', sans-serif; font-size: 28px; font-weight: 900; color: var(--green); opacity: .45; line-height: 1.1; }
+  .step.milestone .step-num { opacity: 1; }
+  .step h4 { font-family: 'Barlow Condensed', sans-serif; font-size: 18px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #2E2018; margin-bottom: .3rem; }
+  .step p { font-size: 14.5px; color: var(--muted); line-height: 1.65; }
+
+  .resumen .part-intro { margin-bottom: 0; }
+
+  @media (max-width: 1100px) {
+    .reqs-grid.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 768px) {
+    .reqs-grid.cols-4, .alcance-grid { grid-template-columns: minmax(0, 1fr); }
+    .list-box, .excl-box, .resumen-box { padding: 1.8rem 1.4rem; }
+    .step { grid-template-columns: 44px minmax(0, 1fr); padding: 1.1rem 1.2rem; }
+    .flow-chip { font-size: 14px; padding: .5rem .8rem; }
+  }
 </style>
 </head>
 <body>
@@ -833,7 +893,7 @@
   <div class="hero-grid-lines"></div>
   <div class="hero-glow"></div>
 
-  <p class="hero-eyebrow">Propuesta Comercial · Quinnco · @thequinn_co · Noviembre 2026</p>
+  <p class="hero-eyebrow">Propuesta Comercial · Rediseño Web + Pauta en Meta · Quinnco · Noviembre 2026</p>
 
   <h1 class="hero-x">
     <span class="stroke">MOTOR</span><br>
@@ -841,14 +901,14 @@
   </h1>
 
   <div class="hero-sub">
-    <p>Dos propuestas para que Quinnco venda sin depender del chat: una web rediseñada que cobra con tarjeta, resuelve el envío y mide cada clic, y una pauta en Meta que lleva a las personas correctas hasta el carrito.</p>
+    <p>Dos partes, un mismo objetivo: convertir el interés que Quinnco ya genera en Instagram en ventas que no dependan de responder cada mensaje. Una web rediseñada como tienda completa, medida de punta a punta, y una pauta en Meta que le lleve compradores todos los días.</p>
     <div class="hero-badge">
-      <strong class="inf">∞</strong>
-      <small>Quinnco · Parte 1 · Web</small>
+      <strong><span class="inf">∞</span> Quinnco</strong>
+      <small>Pago único · Web + pauta</small>
     </div>
     <div class="hero-badge">
-      <strong class="inf">∞</strong>
-      <small>Quinnco · Parte 2 · Pauta</small>
+      <strong>$100.000</strong>
+      <small>COP / semana · Meta</small>
     </div>
   </div>
 
@@ -859,41 +919,52 @@
 
 <div class="green-line"></div>
 
-<!-- ══════════════════════ 01 · ENFOQUE ══════════════════════ -->
+<!-- ══════════════════════ 01 · PUNTO DE PARTIDA ══════════════════════ -->
 <section class="strategy">
-  <div class="section-label">01 — Enfoque</div>
-  <h2 class="section-title reveal">Del DM<br><span class="outline">al carrito.</span></h2>
+  <div class="section-label">01 — Punto de Partida</div>
+  <h2 class="section-title reveal">Se antoja en Instagram,<br><span class="outline">se enfría en el chat.</span></h2>
 
   <div class="strategy-grid">
     <div class="strategy-lead reveal">
-      Hoy Quinnco se vende por DM y WhatsApp: funciona, pero cada pedido depende de que alguien responda. La web tiene que <em>cobrar, calcular el envío y medir</em> por su cuenta.
+      Quinnco ya tiene resuelto lo más difícil: <em>un producto que se antoja</em> y creadoras de contenido que lo muestran. Lo que falta es un camino corto entre el antojo y el pago.
     </div>
     <div class="strategy-right reveal">
-      <p>Un cereal de quinoa crocante, sin azúcar añadido, se antoja con una foto y se compra en un minuto si nada lo frena. Por eso la primera propuesta arregla y rediseña la web para que cualquiera pueda <strong>comprar como prefiera</strong>: pagar con tarjeta, ver el costo del envío antes de pagar o terminar el pedido por WhatsApp.</p>
-      <p>Y para mejorar de verdad hay que ver: la web queda con <strong>tracking completo</strong> (puntos calientes, hasta dónde llega cada visitante y en qué paso se va) y con el <strong>píxel de Meta</strong>, que conecta la segunda propuesta, la pauta, con las ventas reales de la web.</p>
+      <p>Hoy cada venta pasa por un mensaje directo o un WhatsApp: alguien pregunta el precio, otro pregunta cuánto cuesta el envío a su ciudad, y la compra depende de que haya una respuesta a tiempo. Cada paso manual es una oportunidad para que el cliente se enfríe, y <strong>nada de ese recorrido queda medido</strong>: no se sabe cuántas personas llegaron, qué miraron ni por qué no compraron.</p>
+      <p>Esta propuesta ataca los dos frentes a la vez. La primera parte convierte la web en una <strong>tienda que vende, cobra y mide por su cuenta</strong>. La segunda pone a trabajar una pauta en Meta que lleva compradores hasta esa tienda, con el píxel conectando cada peso invertido con las ventas que genera.</p>
     </div>
+  </div>
+
+  <p class="esp-head reveal">El recorrido que diseñamos para el comprador</p>
+  <div class="flow reveal">
+    <span class="flow-chip"><span class="flow-ico">📱</span>Ve el anuncio</span><span class="flow-sep">→</span>
+    <span class="flow-chip"><span class="flow-ico">🥣</span>Conoce el producto</span><span class="flow-sep">→</span>
+    <span class="flow-chip"><span class="flow-ico">🛒</span>Arma su pedido</span><span class="flow-sep">→</span>
+    <span class="flow-chip"><span class="flow-ico">📦</span>Ve su envío</span><span class="flow-sep">→</span>
+    <span class="flow-chip"><span class="flow-ico">💳</span>Paga en línea</span><span class="flow-sep">→</span>
+    <span class="flow-chip"><span class="flow-ico">🚚</span>Recibe con guía</span><span class="flow-sep">→</span>
+    <span class="flow-chip"><span class="flow-ico">🔁</span>Vuelve a comprar</span>
   </div>
 
   <div class="pillars reveal">
     <div class="pillar">
-      <div class="pillar-icon">💳</div>
-      <h4>Pago con tarjeta</h4>
-      <p>Pasarela de pagos en la web: el cliente paga en línea y el pedido llega listo para despachar.</p>
+      <div class="pillar-icon">🌙</div>
+      <h4>Vende a toda hora</h4>
+      <p>La tienda cobra y confirma pedidos de día y de noche, también cuando nadie alcanza a responder un mensaje.</p>
     </div>
     <div class="pillar">
-      <div class="pillar-icon">📦</div>
-      <h4>Envío claro</h4>
-      <p>El costo del envío se calcula en el carrito según la ciudad, sin cotizar por chat.</p>
+      <div class="pillar-icon">🧺</div>
+      <h4>Pedidos más grandes</h4>
+      <p>Combos, packs y envío gratis desde un monto de compra suben el valor de cada pedido.</p>
     </div>
     <div class="pillar">
-      <div class="pillar-icon">🔥</div>
-      <h4>Tracking completo</h4>
-      <p>Mapas de calor, embudo de compra y grabaciones para saber dónde se pierden las ventas.</p>
+      <div class="pillar-icon">📊</div>
+      <h4>Decisiones con datos</h4>
+      <p>Se sabe qué anuncio vende, qué página frena y en qué paso se pierde cada venta.</p>
     </div>
     <div class="pillar">
-      <div class="pillar-icon">🎯</div>
-      <h4>Pauta medida</h4>
-      <p>Campañas en Meta conectadas a la web con el píxel: cada peso invertido, con sus ventas.</p>
+      <div class="pillar-icon">🔁</div>
+      <h4>Clientes que repiten</h4>
+      <p>Audiencias de compradores y remarketing para que quien probó Quinnco vuelva por más.</p>
     </div>
   </div>
 </section>
@@ -904,24 +975,24 @@
 <section class="part">
   <div class="section-label">02 — Parte 1 · Arreglo &amp; Rediseño Web</div>
   <h2 class="section-title reveal">Una tienda<br><span class="outline">que vende sola.</span></h2>
-  <p class="part-intro reveal">Arreglamos y rediseñamos la web de Quinnco para que sea una <strong>tienda completa</strong>: varias formas de comprar, pagos con tarjeta, envíos bien cuadrados y la medición necesaria para mejorarla cada mes.</p>
+  <p class="part-intro reveal">Arreglamos lo que hoy falla y rediseñamos la web de Quinnco como una <strong>tienda completa</strong>: el cliente elige su presentación, ve el costo del envío, paga en línea y recibe la confirmación sin escribir un solo mensaje. Todo el recorrido queda medido para mejorarlo mes a mes.</p>
 
   <div class="services-list">
 
     <div class="service-item reveal">
       <div class="service-num">01</div>
       <div class="service-body">
-        <div class="service-title">Arreglo &amp; Rediseño</div>
+        <div class="service-title">Diagnóstico &amp; Arreglo</div>
         <div class="service-tags">
-          <span class="tag">Diagnóstico</span>
-          <span class="tag">Rediseño</span>
-          <span class="tag">Celular primero</span>
+          <span class="tag">Auditoría</span>
+          <span class="tag">Velocidad</span>
+          <span class="tag">Errores</span>
         </div>
         <ul class="service-details">
-          <li><strong>Diagnóstico</strong> de lo que hoy falla: errores, velocidad de carga y cómo se ve en celular</li>
-          <li>Rediseño con la identidad de Quinnco: fotos de producto grandes y la promesa clara, <strong>ingrediente simple, sabor elevado y sin azúcar añadido</strong></li>
-          <li>Ficha de cada presentación con fotos, contenido, ingredientes e ideas de uso tomadas de su contenido de Instagram</li>
-          <li>Diseño pensado primero para celular, que es por donde llega la gente desde Instagram</li>
+          <li>Revisión completa de la web actual: enlaces rotos, errores, formularios y botones que no responden</li>
+          <li>Medición de la <strong>velocidad de carga en celular</strong> y optimización de imágenes y código</li>
+          <li>Corrección de todo lo que hoy impide comprar o genera desconfianza</li>
+          <li>Informe del diagnóstico con lo encontrado y lo corregido</li>
         </ul>
       </div>
       <div class="service-expand">↗</div>
@@ -930,17 +1001,19 @@
     <div class="service-item reveal">
       <div class="service-num">02</div>
       <div class="service-body">
-        <div class="service-title">Varias Formas de Comprar</div>
+        <div class="service-title">Rediseño con Identidad Quinnco</div>
         <div class="service-tags">
-          <span class="tag">Presentaciones</span>
-          <span class="tag">Combos</span>
-          <span class="tag">WhatsApp</span>
+          <span class="tag">Marca</span>
+          <span class="tag">Producto</span>
+          <span class="tag">Celular primero</span>
         </div>
         <ul class="service-details">
-          <li>Cada <strong>presentación y combo</strong> con su precio, listo para agregar al carrito</li>
-          <li><strong>Compra directa en la web</strong> para quien quiere resolver en un minuto</li>
-          <li><strong>Pedido por WhatsApp</strong> con el carrito ya armado, para quien prefiere hablar antes de pagar</li>
-          <li>Carrito y pago en pocos pasos, con el botón de comprar siempre a la vista</li>
+          <li>Diseño nuevo con la identidad de Quinnco: sus colores, su tipografía y la fotografía de producto como protagonista</li>
+          <li>La promesa al frente desde la portada: <strong>ingrediente simple, sabor elevado y sin azúcar añadido</strong></li>
+          <li>Ficha de cada presentación con fotos, contenido, ingredientes, información nutricional e ideas de uso</li>
+          <li>Sección de recetas e ideas de consumo con el contenido que Quinnco ya produce en Instagram</li>
+          <li>Opiniones de clientes y contenido de creadoras como <strong>prueba social</strong> visible</li>
+          <li>Diseño pensado primero para celular, que es por donde llega la gente desde Instagram</li>
         </ul>
       </div>
       <div class="service-expand">↗</div>
@@ -948,6 +1021,27 @@
 
     <div class="service-item reveal">
       <div class="service-num">03</div>
+      <div class="service-body">
+        <div class="service-title">Varias Formas de Comprar</div>
+        <div class="service-tags">
+          <span class="tag">Catálogo</span>
+          <span class="tag">Combos</span>
+          <span class="tag">WhatsApp</span>
+          <span class="tag">Cupones</span>
+        </div>
+        <ul class="service-details">
+          <li>Catálogo con cada <strong>presentación y combo</strong>, su precio y su botón de compra</li>
+          <li><strong>Compra directa en la web</strong> en pocos pasos, sin obligar al cliente a crear una cuenta</li>
+          <li><strong>Pedido por WhatsApp</strong> con el carrito ya armado, para quien prefiere hablar antes de pagar</li>
+          <li>Combos y packs pensados para subir el valor de cada pedido</li>
+          <li><strong>Cupones de descuento</strong> para lanzamientos, campañas y creadoras, que además muestran cuántas ventas trae cada una</li>
+        </ul>
+      </div>
+      <div class="service-expand">↗</div>
+    </div>
+
+    <div class="service-item reveal">
+      <div class="service-num">04</div>
       <div class="service-body">
         <div class="service-title">Pagos con Tarjeta</div>
         <div class="service-tags">
@@ -958,27 +1052,9 @@
         <ul class="service-details">
           <li>Integración de una <strong>pasarela de pagos colombiana</strong> (Wompi, Mercado Pago o la que mejor se ajuste a Quinnco)</li>
           <li>Pago con <strong>tarjeta de crédito y débito</strong>, más los medios que habilite la pasarela, como PSE o Nequi</li>
-          <li>Confirmación de pago al cliente y <strong>aviso del pedido al equipo</strong> en cuanto se paga</li>
+          <li>Pago seguro procesado por la pasarela: la web nunca guarda los datos de las tarjetas</li>
+          <li>Confirmación por correo al cliente y <strong>aviso inmediato del pedido pagado</strong> al equipo</li>
           <li>El dinero llega directo a la cuenta de Quinnco; Motor Advertising no intermedia los pagos</li>
-        </ul>
-      </div>
-      <div class="service-expand">↗</div>
-    </div>
-
-    <div class="service-item reveal">
-      <div class="service-num">04</div>
-      <div class="service-body">
-        <div class="service-title">Envíos Bien Cuadrados</div>
-        <div class="service-tags">
-          <span class="tag">Tarifas por zona</span>
-          <span class="tag">Envío gratis</span>
-          <span class="tag">Despacho</span>
-        </div>
-        <ul class="service-details">
-          <li><strong>Costo del envío calculado en el carrito</strong> según la ciudad o la zona: el cliente lo ve antes de pagar</li>
-          <li>Envío gratis desde un monto de compra, si Quinnco quiere usarlo para subir el valor de cada pedido</li>
-          <li>Datos de entrega completos y validados (dirección, ciudad y teléfono) para evitar envíos fallidos</li>
-          <li>Pedidos ordenados por estado y <strong>aviso de despacho</strong> al cliente con su número de guía</li>
         </ul>
       </div>
       <div class="service-expand">↗</div>
@@ -987,17 +1063,18 @@
     <div class="service-item reveal">
       <div class="service-num">05</div>
       <div class="service-body">
-        <div class="service-title">Tracking Completo</div>
+        <div class="service-title">Envíos Bien Cuadrados</div>
         <div class="service-tags">
-          <span class="tag">Mapas de calor</span>
-          <span class="tag">Embudo</span>
-          <span class="tag">Grabaciones</span>
+          <span class="tag">Tarifas por zona</span>
+          <span class="tag">Envío gratis</span>
+          <span class="tag">Despacho</span>
         </div>
         <ul class="service-details">
-          <li><strong>Mapas de calor</strong>: dónde hacen clic, qué miran y qué ignoran, los puntos calientes de cada página</li>
-          <li><strong>Hasta dónde llegan</strong>: profundidad de scroll y embudo de compra (producto, carrito, pago y compra) con el paso exacto en el que se van</li>
-          <li>Grabaciones anónimas de sesiones para ver los tropiezos reales de los visitantes</li>
-          <li>Google Analytics 4 y Microsoft Clarity, herramientas sin costo de licencia</li>
+          <li>Tarifas configuradas por ciudad o zona: el <strong>costo del envío se calcula en el carrito</strong>, antes de pagar</li>
+          <li>Envío gratis desde un monto de compra, si Quinnco decide usarlo</li>
+          <li>Tiempos de entrega estimados por zona, visibles desde la ficha del producto</li>
+          <li>Datos de entrega completos y validados (dirección, barrio, ciudad y teléfono) para evitar envíos fallidos</li>
+          <li>Pedidos ordenados por estado (pagado, despachado, entregado) y <strong>aviso de despacho</strong> al cliente con su número de guía</li>
         </ul>
       </div>
       <div class="service-expand">↗</div>
@@ -1006,17 +1083,18 @@
     <div class="service-item reveal">
       <div class="service-num">06</div>
       <div class="service-body">
-        <div class="service-title">Píxel de Meta</div>
+        <div class="service-title">Tracking Completo</div>
         <div class="service-tags">
-          <span class="tag">Píxel</span>
-          <span class="tag">Conversiones</span>
-          <span class="tag">Retorno de la pauta</span>
+          <span class="tag">Mapas de calor</span>
+          <span class="tag">Embudo</span>
+          <span class="tag">Grabaciones</span>
         </div>
         <ul class="service-details">
-          <li>Píxel de Meta con los eventos de compra: vista de producto, agregar al carrito, inicio de pago y compra</li>
-          <li><strong>API de Conversiones</strong> cuando la plataforma de la web lo permita, para no perder ventas por bloqueadores</li>
-          <li>Claridad entre pauta y web: <strong>cuántas ventas y cuánto dinero</strong> trae cada peso invertido en Meta</li>
-          <li>Audiencias de quienes visitaron la web o dejaron el carrito, listas para remarketing</li>
+          <li><strong>Mapas de calor</strong> de clics y de scroll en cada página: los puntos calientes y lo que nadie alcanza a ver</li>
+          <li><strong>Hasta dónde llegan</strong>: embudo de producto, carrito, envío, pago y compra, con el paso exacto en el que se va cada visitante</li>
+          <li>Abandono de carrito medido: cuántos pedidos se arman y cuántos se pagan</li>
+          <li>Grabaciones anónimas de sesiones para ver los tropiezos reales de los compradores</li>
+          <li>Google Analytics 4 y Microsoft Clarity, herramientas sin costo de licencia</li>
         </ul>
       </div>
       <div class="service-expand">↗</div>
@@ -1025,16 +1103,18 @@
     <div class="service-item reveal">
       <div class="service-num">07</div>
       <div class="service-body">
-        <div class="service-title">Mejora Continua</div>
+        <div class="service-title">Píxel de Meta</div>
         <div class="service-tags">
-          <span class="tag">Datos</span>
-          <span class="tag">Ajustes</span>
-          <span class="tag">Cada mes</span>
+          <span class="tag">Píxel</span>
+          <span class="tag">API de Conversiones</span>
+          <span class="tag">Audiencias</span>
         </div>
         <ul class="service-details">
-          <li><strong>Revisión mensual</strong> de lo que muestran los mapas de calor, el embudo y el píxel</li>
-          <li>Ajustes en la web donde la gente se va: textos, fotos, orden de las secciones y botones</li>
-          <li>Mantenimiento, actualizaciones y soporte <strong>mientras el servicio esté activo</strong></li>
+          <li>Píxel con los eventos de compra: vista de producto, agregar al carrito, inicio de pago y compra, con el valor de cada pedido</li>
+          <li><strong>API de Conversiones</strong> cuando la plataforma de la web lo permita, para no perder ventas por bloqueadores y navegadores</li>
+          <li>Claridad entre pauta y web: <strong>cuántas ventas y cuánto dinero</strong> trae cada peso invertido en Meta</li>
+          <li>Audiencias de visitantes, carritos abandonados y compradores, para remarketing y recompra</li>
+          <li>Públicos similares a los compradores de Quinnco cuando el píxel acumule ventas suficientes</li>
         </ul>
       </div>
       <div class="service-expand">↗</div>
@@ -1042,12 +1122,27 @@
 
   </div>
 
-  <div class="part-price single reveal">
-    <div class="price-box">
-      <p class="pb-label">Parte 1 · Arreglo &amp; rediseño web — pago en producto</p>
-      <div class="pb-amount inf">∞</div>
-      <p class="pb-currency">Quinnco ilimitado · refill cada vez que sea necesario</p>
-      <p class="pb-note">El pago de la Parte 1 es en producto: Motor Advertising recibe <strong>Quinnco sin límite, con reposición cada vez que se acabe</strong>, mientras el servicio esté activo. Incluye todo el alcance: arreglo y rediseño, varias formas de comprar, pagos con tarjeta, envíos, tracking completo, píxel de Meta y la mejora continua mensual. El rediseño se entrega en 15 días hábiles desde la recepción de accesos y contenidos, con una revisión intermedia para ajustes.</p>
+  <p class="esp-head reveal">Mejora continua · el ciclo que se repite cada mes</p>
+  <div class="reqs-grid cols-4 reveal" style="margin-top:0;">
+    <div class="req-card">
+      <div class="req-num">01</div>
+      <h4>Medir</h4>
+      <p>Mapas de calor, embudo y píxel registran qué hace cada visitante y qué vende cada anuncio.</p>
+    </div>
+    <div class="req-card">
+      <div class="req-num">02</div>
+      <h4>Encontrar</h4>
+      <p>Ubicamos dónde se va la gente: la sección que nadie mira, el paso del pago que frena, la presentación que no convence.</p>
+    </div>
+    <div class="req-card">
+      <div class="req-num">03</div>
+      <h4>Ajustar</h4>
+      <p>Cambiamos textos, fotos, orden, botones u ofertas de envío donde los datos lo indiquen.</p>
+    </div>
+    <div class="req-card">
+      <div class="req-num">04</div>
+      <h4>Comprobar</h4>
+      <p>Medimos de nuevo para confirmar que el cambio mejoró las ventas; si no lo hizo, se revierte.</p>
     </div>
   </div>
 </section>
@@ -1058,7 +1153,7 @@
 <section class="part-alt">
   <div class="section-label">03 — Parte 2 · Pauta en Meta</div>
   <h2 class="section-title reveal">Pauta que<br><span class="outline">se mide.</span></h2>
-  <p class="part-intro reveal">Esta propuesta es <strong>solo de gestión de campañas</strong>: Quinnco produce los artes y Motor Advertising los convierte en campañas en Instagram y Facebook, optimizadas para vender y medidas con el píxel de la web.</p>
+  <p class="part-intro reveal">Esta parte es de <strong>gestión de campañas</strong>: Quinnco produce los artes y Motor Advertising diseña la estrategia, monta los anuncios, los optimiza cada semana y mide sus ventas reales con el píxel de la web. Con $100.000 semanales, cada peso tiene que trabajar donde vende.</p>
 
   <p class="esp-head reveal">El set de artes que entrega Quinnco · 2 videos + 2 estáticos por video</p>
   <div class="esp-grid reveal">
@@ -1078,14 +1173,15 @@
         <div class="service-title">Estrategia &amp; Estructura</div>
         <div class="service-tags">
           <span class="tag">Ventas</span>
-          <span class="tag">Audiencias</span>
+          <span class="tag">Públicos</span>
           <span class="tag">Remarketing</span>
         </div>
         <ul class="service-details">
-          <li>Campaña de ventas con <strong>un conjunto por cada video</strong> y sus dos estáticos: 6 anuncios trabajando al tiempo</li>
-          <li>Audiencias con intención real: alimentación saludable, desayunos, vida fitness y productos sin azúcar</li>
+          <li>Campaña de ventas con <strong>dos líneas creativas</strong>: cada video con sus dos estáticos, 6 anuncios rotando al tiempo</li>
+          <li>Públicos con intención real: alimentación saludable, desayunos, vida fitness, snacks y productos sin azúcar</li>
+          <li>Segmentación por las ciudades a las que Quinnco envía, para no pagar por clics que no pueden comprar</li>
           <li><strong>Remarketing</strong> a quienes visitaron la web o dejaron el carrito, gracias al píxel</li>
-          <li>Distribución de los $100.000 semanales entre conjuntos según lo que mejor venda</li>
+          <li>Públicos similares a los compradores cuando el píxel acumule ventas suficientes</li>
         </ul>
       </div>
       <div class="service-expand">↗</div>
@@ -1098,12 +1194,13 @@
         <div class="service-tags">
           <span class="tag">Anuncios</span>
           <span class="tag">Copies</span>
-          <span class="tag">Especificaciones</span>
+          <span class="tag">Pruebas</span>
         </div>
         <ul class="service-details">
-          <li>Revisión de los artes antes de publicar: medidas, duración, textos legibles y zonas seguras</li>
-          <li>Montaje de los <strong>6 anuncios</strong> con sus textos y titulares escritos por Motor Advertising</li>
-          <li>Destino a la web con el píxel; mientras el rediseño está en curso, a WhatsApp o al perfil de Instagram</li>
+          <li>Revisión técnica de los artes antes de publicar: medidas, duración, textos legibles y zonas seguras</li>
+          <li>Textos, titulares y llamados a la acción <strong>escritos por Motor Advertising</strong> para cada anuncio</li>
+          <li>Varias versiones de texto para probar qué mensaje vende más: el sabor, lo saludable o lo práctico</li>
+          <li>Destino a la ficha del producto en la web; mientras el rediseño está en curso, a WhatsApp o al perfil de Instagram</li>
         </ul>
       </div>
       <div class="service-expand">↗</div>
@@ -1119,9 +1216,10 @@
           <span class="tag">Desgaste</span>
         </div>
         <ul class="service-details">
-          <li>Revisión cada semana: <strong>qué anuncio vende y cuál no</strong></li>
-          <li>El presupuesto se mueve hacia los anuncios y audiencias que funcionan</li>
-          <li>Aviso de desgaste de los artes para pedir a tiempo un set nuevo con la misma estructura</li>
+          <li>Revisión cada semana de cada anuncio: alcance, clics, costo por clic, carritos y compras</li>
+          <li>El presupuesto se mueve hacia <strong>la línea creativa y los públicos que más venden</strong></li>
+          <li>Se pausan los anuncios que no rinden y se refuerzan los que sí</li>
+          <li>Alerta de desgaste (frecuencia alta, costo en aumento) para pedir a tiempo un set nuevo de artes</li>
         </ul>
       </div>
       <div class="service-expand">↗</div>
@@ -1132,14 +1230,15 @@
       <div class="service-body">
         <div class="service-title">Medición &amp; Reportes</div>
         <div class="service-tags">
-          <span class="tag">Píxel</span>
           <span class="tag">Ventas atribuidas</span>
-          <span class="tag">Reporte</span>
+          <span class="tag">Retorno</span>
+          <span class="tag">Reporte mensual</span>
         </div>
         <ul class="service-details">
-          <li>Resultados medidos con el píxel de la web: carritos, compras y <strong>valor vendido por la pauta</strong></li>
-          <li>Reporte de resultados con inversión, alcance, costo por compra y retorno</li>
-          <li>Recomendaciones para la web cruzando lo que dice la pauta con lo que muestra el tracking</li>
+          <li>Ventas atribuidas con el píxel: compras, <strong>valor vendido</strong> y costo por compra</li>
+          <li><strong>Retorno de la pauta</strong>: cuántos pesos vende cada peso invertido</li>
+          <li>Reporte mensual de resultados, con lectura y recomendaciones, en su perfil de motoradvertising.co</li>
+          <li>Cruce de pauta y web: lo que muestra el tracking alimenta los ajustes de la tienda, y al revés</li>
         </ul>
       </div>
       <div class="service-expand">↗</div>
@@ -1147,72 +1246,163 @@
 
   </div>
 
-  <div class="part-price reveal">
-    <div class="price-box">
-      <p class="pb-label">Parte 2 · Gestión de pauta — pago en producto</p>
-      <div class="pb-amount inf">∞</div>
-      <p class="pb-currency">Quinnco ilimitado · refill cada vez que sea necesario</p>
-      <p class="pb-note">La gestión de campañas también se paga en producto: <strong>Quinnco sin límite, con reposición cada vez que se acabe</strong>, mientras el servicio esté activo. Incluye estrategia, montaje, copies, optimización semanal y reportes.</p>
+  <div class="alcance-grid reveal">
+    <div class="list-box">
+      <h4>Especificaciones de los artes</h4>
+      <ul>
+        <li><strong>Videos</strong> verticales 9:16 (1080 × 1920 px), de 15 a 30 segundos</li>
+        <li><strong>Gancho en los primeros 3 segundos</strong>: el producto o el antojo, antes que el logo</li>
+        <li><strong>Subtítulos</strong> o texto en pantalla: la mayoría ve los videos sin sonido</li>
+        <li><strong>Estáticos</strong> de 1080 × 1350 px (4:5) para el feed y, si es posible, también en 9:16 para historias</li>
+        <li>Textos y logo lejos de los bordes superior e inferior (zonas seguras)</li>
+        <li>MP4 para video; JPG o PNG para estáticos, en la máxima calidad</li>
+      </ul>
     </div>
-    <div class="price-box soft">
-      <p class="pb-label">Presupuesto de pauta en Meta</p>
-      <div class="pb-amount">$100.000</div>
-      <p class="pb-currency">COP · semanales · unos $433.000 al mes</p>
-      <p class="pb-note">Es el dinero que se invierte en los anuncios. Se paga <strong>directamente a Meta</strong> con la tarjeta de Quinnco registrada en la cuenta publicitaria; no pasa por Motor Advertising.</p>
+    <div class="excl-box">
+      <h4>Recomendación de la casa</h4>
+      <p>Los videos con creadoras (UGC) que Quinnco ya produce suelen ser <strong>el mejor material para pauta</strong>: se sienten como una recomendación y no como un anuncio. Si un video funciona en orgánico, es candidato natural para uno de los dos videos de la campaña.</p>
     </div>
   </div>
-</section>
 
-<div class="green-line"></div>
-
-<!-- ══════════════════════ 04 · RESUMEN DE INVERSIÓN ══════════════════════ -->
-<section class="resumen">
-  <div class="section-label">04 — Resumen de Inversión</div>
-  <h2 class="section-title reveal">Números<br><span class="outline">claros.</span></h2>
-
-  <div class="resumen-box reveal">
+  <p class="esp-head reveal">Cómo se reparte el presupuesto · punto de partida</p>
+  <div class="resumen-box reveal" style="margin-top:0;">
     <div class="resumen-row">
       <div>
-        <div class="rr-item">Parte 1 · Arreglo &amp; rediseño web</div>
-        <div class="rr-detalle">Varias formas de comprar, pagos con tarjeta, envíos, tracking completo, píxel de Meta y mejora continua</div>
-      </div>
-      <div class="rr-precio"><span class="inf">∞</span> Quinnco <small>ilimitado · mientras esté activo</small></div>
-    </div>
-    <div class="resumen-row">
-      <div>
-        <div class="rr-item">Parte 2 · Gestión de pauta en Meta</div>
-        <div class="rr-detalle">Estrategia, montaje de 6 anuncios, copies, optimización semanal y reportes</div>
-      </div>
-      <div class="rr-precio"><span class="inf">∞</span> Quinnco <small>ilimitado · mientras esté activo</small></div>
-    </div>
-    <div class="resumen-row">
-      <div>
-        <div class="rr-item">Presupuesto de pauta</div>
-        <div class="rr-detalle">Pagado por Quinnco directamente a Meta</div>
+        <div class="rr-item">Presupuesto semanal en Meta</div>
+        <div class="rr-detalle">Unos $14.300 diarios · unos $433.000 al mes</div>
       </div>
       <div class="rr-precio">$100.000 <small>COP · semanales</small></div>
     </div>
     <div class="resumen-row">
       <div>
-        <div class="rr-item">Costos de terceros</div>
-        <div class="rr-detalle">Dominio, hosting o plan de la plataforma, comisiones de la pasarela y envíos</div>
+        <div class="rr-item">Prospección · las dos líneas creativas</div>
+        <div class="rr-detalle">Personas que aún no conocen Quinnco, en las ciudades con envío</div>
       </div>
-      <div class="rr-precio">A cargo <small>de Quinnco</small></div>
+      <div class="rr-precio">70 % <small>unos $70.000 / semana</small></div>
+    </div>
+    <div class="resumen-row">
+      <div>
+        <div class="rr-item">Remarketing · visitantes y carritos</div>
+        <div class="rr-detalle">Quienes visitaron la web o dejaron un pedido sin pagar</div>
+      </div>
+      <div class="rr-precio">30 % <small>unos $30.000 / semana</small></div>
     </div>
     <div class="resumen-clarification">
-      <p>Son <strong>dos propuestas independientes</strong>, cada una con su pago en producto. Juntas se potencian: la pauta trae a las personas, la web las convierte y el píxel muestra cuánto vendió cada peso invertido.</p>
+      <p>Es el reparto inicial. Mientras el píxel no tenga visitantes suficientes, <strong>todo va a prospección</strong>; después, cada semana el presupuesto se mueve hacia lo que más vende.</p>
     </div>
   </div>
 </section>
 
 <div class="green-line"></div>
 
-<!-- ══════════════════════ 05 · REQUERIMIENTOS ══════════════════════ -->
+<!-- ══════════════════════ 04 · RUTA DE IMPLEMENTACIÓN ══════════════════════ -->
+<section class="part">
+  <div class="section-label">04 — Ruta de Implementación</div>
+  <h2 class="section-title reveal">Paso a paso,<br><span class="outline">sin improvisar.</span></h2>
+  <p class="part-intro reveal">La tienda queda en línea en <strong>15 días hábiles</strong> contados desde la recepción de accesos y contenidos. La pauta no espera a la web: arranca en cuanto lleguen los artes.</p>
+
+  <div class="steps reveal">
+    <div class="step">
+      <div class="step-num">01</div>
+      <div><h4>Días 1 a 3 · Accesos, diagnóstico &amp; pauta</h4><p>Recibimos los accesos, revisamos la web actual y entregamos el diagnóstico. En paralelo revisamos los artes y montamos la campaña con destino a WhatsApp o Instagram.</p></div>
+    </div>
+    <div class="step">
+      <div class="step-num">02</div>
+      <div><h4>Días 4 a 9 · Rediseño &amp; catálogo</h4><p>Diseño nuevo, fichas de cada presentación, combos, recetas y prueba social, primero en celular.</p></div>
+    </div>
+    <div class="step milestone">
+      <div class="step-num">03</div>
+      <div><h4>Día 10 · Revisión intermedia</h4><p>Quinnco revisa la tienda completa y pide los ajustes que considere antes de conectar pagos y envíos.</p></div>
+    </div>
+    <div class="step">
+      <div class="step-num">04</div>
+      <div><h4>Días 11 a 14 · Pagos, envíos &amp; medición</h4><p>Pasarela de pagos, tarifas de envío, tracking completo y píxel instalados y probados con compras de prueba de punta a punta.</p></div>
+    </div>
+    <div class="step milestone">
+      <div class="step-num">05</div>
+      <div><h4>Día 15 · Lanzamiento de la tienda</h4><p>La tienda queda en línea y la pauta pasa a llevar compradores a la web, con el píxel midiendo cada venta.</p></div>
+    </div>
+    <div class="step">
+      <div class="step-num">06</div>
+      <div><h4>Cada semana · Optimización de la pauta</h4><p>Revisión de anuncios y públicos, y presupuesto hacia lo que más vende.</p></div>
+    </div>
+    <div class="step">
+      <div class="step-num">07</div>
+      <div><h4>Cada mes · Mejora continua &amp; reporte</h4><p>Lectura de mapas de calor, embudo y píxel, ajustes en la tienda y reporte de resultados de la pauta.</p></div>
+    </div>
+  </div>
+</section>
+
+<div class="green-line"></div>
+
+<!-- ══════════════════════ 05 · ALCANCE ══════════════════════ -->
+<section class="part-alt">
+  <div class="section-label">05 — Alcance</div>
+  <h2 class="section-title reveal">Lo que incluye<br><span class="outline">y lo que no.</span></h2>
+
+  <div class="alcance-grid reveal">
+    <div class="list-box">
+      <h4>Incluye</h4>
+      <ul>
+        <li>Diagnóstico, arreglo y <strong>rediseño completo</strong> de la web de Quinnco</li>
+        <li>Catálogo con presentaciones, combos, cupones y pedido por WhatsApp</li>
+        <li>Integración de la <strong>pasarela de pagos</strong> y configuración de los envíos</li>
+        <li><strong>Tracking completo</strong> (mapas de calor, embudo y grabaciones) y píxel de Meta</li>
+        <li>Mejora continua mensual, mantenimiento y soporte de la web</li>
+        <li>Estrategia, montaje, copies, <strong>optimización semanal</strong> y reportes de la pauta en Meta</li>
+      </ul>
+    </div>
+    <div class="excl-box">
+      <h4>No incluye</h4>
+      <ul>
+        <li>Producción de los artes de la pauta (videos y estáticos): los entrega Quinnco</li>
+        <li>El presupuesto de pauta ($100.000 semanales), que se paga directamente a Meta</li>
+        <li>Dominio, hosting o plan de la plataforma de la tienda</li>
+        <li>Comisiones de la pasarela por cada venta y costos de la transportadora</li>
+        <li>Fotografía profesional de producto y contenido orgánico para redes</li>
+        <li>Pauta en Google, TikTok u otras plataformas distintas de Meta</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<div class="green-line"></div>
+
+<!-- ══════════════════════ 06 · INVERSIÓN ══════════════════════ -->
+<section class="resumen">
+  <div class="section-label">06 — Inversión</div>
+  <h2 class="section-title reveal">Un solo pago,<br><span class="outline">en producto.</span></h2>
+  <p class="part-intro reveal">Las dos partes funcionan como <strong>un solo servicio con un solo pago</strong>: no hay fee mensual ni pagos en dinero a Motor Advertising.</p>
+
+  <div class="part-price reveal">
+    <div class="price-box">
+      <p class="pb-label">Pago por las Partes 1 y 2 · en producto</p>
+      <div class="pb-amount"><span class="inf">∞</span> Quinnco</div>
+      <p class="pb-currency">Ilimitado · refill cada vez que sea necesario</p>
+      <p class="pb-note">Motor Advertising recibe <strong>Quinnco sin límite, con reposición cada vez que se acabe</strong>, mientras el servicio esté activo. Cubre todo el alcance: el rediseño y la tienda, el tracking, el píxel, la mejora continua mensual y la gestión completa de la pauta en Meta.</p>
+    </div>
+    <div class="price-box soft">
+      <p class="pb-label">Presupuesto de pauta en Meta</p>
+      <div class="pb-amount">$100.000</div>
+      <p class="pb-currency">COP · semanales · unos $433.000 al mes</p>
+      <p class="pb-note">Es el dinero que se invierte en los anuncios. Motor Advertising lo administra, pero <strong>se paga directamente a Meta</strong> con la tarjeta de Quinnco registrada en la cuenta publicitaria; no hace parte del pago ni pasa por Motor Advertising.</p>
+    </div>
+  </div>
+
+  <div class="total-bar reveal">
+    <span>Pago a Motor Advertising · Partes 1 y 2</span>
+    <strong><span class="inf">∞</span> Quinnco ilimitado</strong>
+  </div>
+</section>
+
+<div class="green-line"></div>
+
+<!-- ══════════════════════ 07 · REQUERIMIENTOS ══════════════════════ -->
 <section class="reqs">
-  <div class="section-label">05 — Requerimientos Operativos</div>
+  <div class="section-label">07 — Requerimientos Operativos</div>
   <h2 class="section-title reveal">Para<br><span class="outline">arrancar.</span></h2>
 
-  <div class="reqs-grid reveal">
+  <div class="reqs-grid cols-4 reveal">
     <div class="req-card">
       <div class="req-num">01</div>
       <h4>Web &amp; cuentas</h4>
@@ -1220,65 +1410,84 @@
     </div>
     <div class="req-card">
       <div class="req-num">02</div>
-      <h4>Producto &amp; envíos</h4>
-      <p>Fotos de cada presentación, precios y combos, las tarifas de envío por ciudad o zona con la transportadora que usan, y el monto de envío gratis si quieren ofrecerlo.</p>
+      <h4>Producto &amp; contenido</h4>
+      <p>Logotipo, fotos de cada presentación, precios, combos, ingredientes e información nutricional, y las recetas o videos que quieran mostrar en la web.</p>
     </div>
     <div class="req-card">
       <div class="req-num">03</div>
+      <h4>Envíos</h4>
+      <p>Ciudades a las que envían, tarifas por ciudad o zona, la transportadora que usan, tiempos de entrega y el monto de envío gratis si quieren ofrecerlo.</p>
+    </div>
+    <div class="req-card">
+      <div class="req-num">04</div>
       <h4>Pauta &amp; artes</h4>
-      <p>Acceso como socio al portafolio comercial de Meta, a la cuenta publicitaria y a las páginas de Instagram y Facebook, la tarjeta registrada en la cuenta y los 6 artes: 2 videos y 2 estáticos por video.</p>
+      <p>Acceso como socio al portafolio comercial de Meta, a la cuenta publicitaria y a las páginas de Instagram y Facebook, la tarjeta registrada y los 6 artes.</p>
     </div>
   </div>
 </section>
 
 <div class="green-line"></div>
 
-<!-- ══════════════════════ 06 · CONDICIONES ══════════════════════ -->
+<!-- ══════════════════════ 08 · CONDICIONES ══════════════════════ -->
 <section class="conditions">
-  <div class="section-label">06 — Condiciones</div>
+  <div class="section-label">08 — Condiciones</div>
   <h2 class="section-title reveal">Reglas del<br><span class="outline">juego.</span></h2>
 
   <div class="cond-grid reveal">
     <div class="cond-item">
       <div class="cond-icon">🥣</div>
       <div>
-        <h4>Pago en producto</h4>
-        <p>Las dos partes se pagan con Quinnco ilimitado: reposición (refill) cada vez que sea necesario, mientras el servicio esté activo. Si un servicio termina, termina también su pago.</p>
+        <h4>Forma de pago</h4>
+        <p>Un solo pago en producto por las dos partes: Quinnco ilimitado, con reposición (refill) cada vez que sea necesario, mientras el servicio esté activo. Cuando el servicio termina, termina también el pago.</p>
       </div>
     </div>
     <div class="cond-item">
       <div class="cond-icon">🌐</div>
       <div>
         <h4>Costos de terceros</h4>
-        <p>Dominio, hosting o plan de la plataforma, comisiones de la pasarela por cada venta, envíos y el presupuesto de pauta no hacen parte del pago: los paga Quinnco directamente. Asesoramos en la elección de cada proveedor.</p>
+        <p>Dominio, hosting o plan de la plataforma, comisiones de la pasarela por cada venta, envíos y el presupuesto de pauta los paga Quinnco directamente a cada proveedor. Asesoramos en la elección de cada uno.</p>
       </div>
     </div>
     <div class="cond-item">
       <div class="cond-icon">🎬</div>
       <div>
         <h4>Artes de la pauta</h4>
-        <p>Los produce Quinnco: 2 videos y 2 estáticos por video, en las medidas que indiquemos (videos verticales y estáticos cuadrados y verticales). Cuando los anuncios se desgasten, pedimos un set nuevo con la misma estructura.</p>
+        <p>Los produce Quinnco: 2 videos y 2 estáticos por video, con las especificaciones de esta propuesta. Cuando los anuncios se desgasten, pedimos un set nuevo con la misma estructura.</p>
       </div>
     </div>
     <div class="cond-item">
       <div class="cond-icon">🛠️</div>
       <div>
-        <h4>Entrega &amp; mejoras</h4>
-        <p>El rediseño se entrega en 15 días hábiles desde la recepción de accesos y contenidos, con una revisión intermedia. Después, ajustes, mantenimiento y soporte continuos mientras el servicio esté activo.</p>
+        <h4>Entrega &amp; revisión</h4>
+        <p>La tienda se entrega en 15 días hábiles desde la recepción de accesos y contenidos, con una revisión intermedia el día 10. Después siguen los ajustes, el mantenimiento y el soporte mientras el servicio esté activo.</p>
+      </div>
+    </div>
+    <div class="cond-item">
+      <div class="cond-icon">📈</div>
+      <div>
+        <h4>Resultados</h4>
+        <p>Las ventas dependen también del producto, los precios, el costo del envío y los tiempos de despacho. Recomendamos al menos 3 meses de pauta para leer resultados consistentes y ajustar con datos.</p>
       </div>
     </div>
     <div class="cond-item">
       <div class="cond-icon">🔒</div>
       <div>
-        <h4>Datos &amp; cuentas</h4>
-        <p>El tracking es anónimo: los mapas de calor y las grabaciones ocultan los datos personales, y la web incluye su aviso de privacidad. La web, el dominio, la pasarela y el píxel quedan a nombre de Quinnco.</p>
+        <h4>Datos &amp; privacidad</h4>
+        <p>El tracking es anónimo: los mapas de calor y las grabaciones ocultan los datos personales y la web incluye su aviso de privacidad y política de tratamiento de datos.</p>
+      </div>
+    </div>
+    <div class="cond-item">
+      <div class="cond-icon">🗝️</div>
+      <div>
+        <h4>Propiedad de las cuentas</h4>
+        <p>La web, el dominio, la pasarela, el píxel y la cuenta publicitaria quedan a nombre de Quinnco. Motor Advertising trabaja con accesos de socio que se retiran al terminar el servicio.</p>
       </div>
     </div>
     <div class="cond-item">
       <div class="cond-icon">📆</div>
       <div>
         <h4>Vigencia &amp; terminación</h4>
-        <p>Propuesta emitida el 26 de noviembre de 2026 para Quinnco, válida por dos (2) semanas desde su emisión. Cada servicio puede terminarse por cualquiera de las partes con 15 días de preaviso. Cualquier cambio de alcance se acuerda por escrito antes de ejecutarse.</p>
+        <p>Propuesta emitida el 26 de noviembre de 2026 para Quinnco, válida por dos (2) semanas. El servicio puede terminarse por cualquiera de las partes con 15 días de preaviso. Cualquier cambio de alcance se acuerda por escrito antes de ejecutarse.</p>
       </div>
     </div>
   </div>
@@ -1286,11 +1495,11 @@
 
 <div class="green-line"></div>
 
-<!-- ══════════════════════ 07 · CIERRE ══════════════════════ -->
+<!-- ══════════════════════ 09 · CIERRE ══════════════════════ -->
 <section class="closing">
   <div class="closing-glow"></div>
 
-  <div class="section-label" style="justify-content:center;">07 — Cierre</div>
+  <div class="section-label" style="justify-content:center;">09 — Cierre</div>
 
   <h2 class="reveal">
     Que lo prueben.<br>
@@ -1299,7 +1508,7 @@
   </h2>
 
   <p class="reveal">
-    Apruebe esta propuesta y en 15 días hábiles Quinnco tendrá una web que cobra con tarjeta, calcula el envío y muestra dónde se pierden las ventas, con una pauta en Meta medida peso a peso. La estrategia, el diseño y la ejecución corren por cuenta de Motor Advertising.
+    Apruebe esta propuesta y en 15 días hábiles Quinnco tendrá una tienda en línea que cobra, calcula el envío y mide cada paso del comprador, con una pauta en Meta llevándole compradores y midiendo sus ventas. La estrategia, el diseño y la ejecución corren por cuenta de Motor Advertising.
   </p>
 
   <a href="https://wa.link/x57gdn" class="cta-btn reveal" target="_blank" rel="noopener">
