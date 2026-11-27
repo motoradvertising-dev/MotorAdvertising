@@ -1,6 +1,6 @@
 {
- "generado": "2026-11-27T03:48:58.255Z",
- "commit": "8fde244",
+ "generado": "2026-11-27T04:26:06.461Z",
+ "commit": "5dc69c0",
  "repo": "motoradvertising-dev/MotorAdvertising",
  "paginas": [
   {
@@ -8,14 +8,14 @@
    "url": "/paginas/propuestaquinnco/",
    "titulo": "Propuesta · Motor Advertising × Quinnco",
    "grupo": "propuestas",
-   "creada": "2026-11-26T22:48:52-05:00",
-   "actualizada": "2026-11-26T22:48:52-05:00",
+   "creada": "2026-11-26T23:25:54-05:00",
+   "actualizada": "2026-11-26T23:25:54-05:00",
    "num_versiones": 1,
    "versiones": [
     {
-     "sha": "8fde244d84209ebc7d1c2a22c3b12337bbb3afa2",
-     "fecha": "2026-11-26T22:48:52-05:00",
-     "mensaje": "Propuesta Quinnco: rediseno web con pagos, envios y tracking + gestion de pauta en Meta (pago en producto)",
+     "sha": "5dc69c0d14525a3ebc6227530c50607ea5696b00",
+     "fecha": "2026-11-26T23:25:54-05:00",
+     "mensaje": "Propuesta Quinnco: un solo pago en producto, punto de partida, ruta de implementacion, alcance y mas detalle",
      "ruta": "paginas/propuestaquinnco/index.html",
      "titulo": "Propuesta · Motor Advertising × Quinnco"
     }
