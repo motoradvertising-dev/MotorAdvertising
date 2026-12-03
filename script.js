@@ -277,6 +277,72 @@ window.addEventListener('keydown', (e) => {
 
 if (btnSuccessBack) btnSuccessBack.addEventListener('click', closeModal);
 
+// --- Tarjeta "Correo" ---
+// Un enlace mailto no hace nada en equipos sin app de correo configurada (muy
+// común en Windows), así que la tarjeta abre una ventana con la dirección y tres
+// salidas que siempre funcionan: Gmail en la web, la app de correo o copiarla.
+(function () {
+    const MAIL_ADDR = 'motoradvertisingservice@gmail.com';
+    const btnCorreo = document.getElementById('btn-correo');
+    const mailModal = document.getElementById('mail-modal');
+    if (!btnCorreo || !mailModal) return;
+    const status = document.getElementById('mail-modal-status');
+    const en = () => window._currentLang === 'en';
+    const say = (es, eng) => { if (status) status.textContent = en() ? eng : es; };
+
+    function abrir(e) {
+        e.preventDefault();
+        say('', '');
+        mailModal.classList.add('active');
+        document.body.classList.add('no-scroll');
+        const g = document.getElementById('mail-gmail');
+        if (g) g.focus({ preventScroll: true });
+    }
+    function cerrar() {
+        if (!mailModal.classList.contains('active')) return;
+        mailModal.classList.remove('active');
+        document.body.classList.remove('no-scroll');
+        btnCorreo.focus({ preventScroll: true });
+    }
+    function copiaAntigua() {
+        const ta = document.createElement('textarea');
+        ta.value = MAIL_ADDR;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '0';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+        ta.remove();
+        return ok;
+    }
+    function copiar() {
+        const ok = () => say('Correo copiado. Pégalo como destinatario en tu correo.', 'Email copied. Paste it as the recipient in your email.');
+        const fallo = () => say('No se pudo copiar: selecciona la dirección de arriba y cópiala.', 'Could not copy it: select the address above and copy it.');
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(MAIL_ADDR).then(ok, () => (copiaAntigua() ? ok() : fallo()));
+        } else if (copiaAntigua()) {
+            ok();
+        } else {
+            fallo();
+        }
+    }
+
+    btnCorreo.addEventListener('click', abrir);
+    document.getElementById('mail-modal-close').addEventListener('click', cerrar);
+    mailModal.addEventListener('click', (e) => { if (e.target === mailModal) cerrar(); });
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrar(); });
+    document.getElementById('mail-copy').addEventListener('click', copiar);
+    // Gmail abre en otra pestaña: la ventana ya cumplió y se cierra.
+    document.getElementById('mail-gmail').addEventListener('click', () => setTimeout(cerrar, 300));
+    // La app de correo puede no existir: se deja la ventana abierta con la alternativa a la vista.
+    document.getElementById('mail-app').addEventListener('click', () => {
+        say('Si no se abrió ninguna aplicación, usa Gmail o copia el correo.', 'If no app opened, use Gmail or copy the address.');
+    });
+})();
+
 // Form Submission Handling
 function handleFormSubmit(e, type) {
     e.preventDefault();
@@ -434,6 +500,23 @@ if (document.getElementById('profesional-contact-form')) {
           video: "https://raw.githubusercontent.com/Amadeusguitarte/motorads2/main/Izzyweb.mp4",
           tags: ["Influencer", "Performance"],
           url: "https://itsizzy.com/"
+        },
+        {
+          id: 4,
+          slug: 'stocki',
+          title: "STOCKI",
+          category: "ECOMMERCE",
+          year: "2026",
+          description: "Marketplace colombiano para comprar y vender con envíos a todo el país: catálogo por categorías, perfiles de vendedor y pagos seguros con Bold y MercadoPago.",
+          description_en: "Colombian marketplace to buy and sell with nationwide shipping: a catalog by category, seller profiles and secure payments with Bold and MercadoPago.",
+          platform: "UI Custom",
+          objective: "Ventas online",
+          objective_en: "Online sales",
+          features: ["Pagos", "Vendedores"],
+          image: "/assets/stocki_mockup.jpg",
+          tags: ["Marketplace", "Pagos"],
+          tags_en: ["Marketplace", "Payments"],
+          url: "https://stocki.site/"
         },
         {
           id: 1,
@@ -1266,6 +1349,11 @@ document.addEventListener("DOMContentLoaded", () => {
             contact_ch_mail: 'Email',
             contact_ch_mail_d: 'Tell us about your project and we\'ll write back.',
             contact_ch_mail_cta: 'Send email',
+            mail_modal_title: 'Write to us',
+            mail_modal_desc: 'Tell us about your project at this address and we\'ll reply the same day.',
+            mail_gmail: 'Open in Gmail',
+            mail_app: 'Open my email app',
+            mail_copy: 'Copy email',
             contact_ch_emp_d: 'Form + book a call with our team.',
             contact_ch_emp_cta: 'Start now',
             contact_ch_pro_d: 'Join our talent network.',
@@ -1624,6 +1712,11 @@ document.addEventListener("DOMContentLoaded", () => {
             contact_ch_mail: 'Correo',
             contact_ch_mail_d: 'Cuéntanos tu proyecto y te respondemos.',
             contact_ch_mail_cta: 'Enviar correo',
+            mail_modal_title: 'Escríbenos',
+            mail_modal_desc: 'Cuéntanos tu proyecto a este correo y te respondemos el mismo día.',
+            mail_gmail: 'Abrir en Gmail',
+            mail_app: 'Abrir mi app de correo',
+            mail_copy: 'Copiar correo',
             contact_ch_emp_d: 'Formulario + agenda una cita con el equipo.',
             contact_ch_emp_cta: 'Empezar ahora',
             contact_ch_pro_d: 'Únete a nuestra red de talento.',

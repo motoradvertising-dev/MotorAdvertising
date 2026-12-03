@@ -4909,6 +4909,78 @@ footer {
     }
 }
 
+/* Ventana de la tarjeta "Correo": dirección + Gmail / app de correo / copiar.
+   Doble clase para ganarle a las reglas de .modal-content (incluida la de móvil). */
+.modal-content.mail-modal-content {
+    height: auto;
+    max-width: 520px;
+    padding: 40px 36px 30px;
+}
+
+.modal-content.mail-modal-content .form-header {
+    margin-bottom: 22px;
+    padding-right: 34px;
+}
+
+.modal-content.mail-modal-content .form-header h3 {
+    font-size: 2rem;
+}
+
+.mail-modal-address {
+    margin: 0 0 22px;
+    padding: 14px 16px;
+    background: #111118;
+    border: 1px solid var(--border-modal);
+    border-radius: 4px;
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    font-size: 1.05rem;
+    text-align: center;
+    overflow-wrap: anywhere;
+    user-select: all;
+    -webkit-user-select: all;
+}
+
+.mail-modal-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.mail-modal-actions .btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    font-family: var(--font-body);
+    text-decoration: none;
+}
+
+.mail-modal-status {
+    min-height: 1.5em;
+    margin: 14px 0 0;
+    color: #59a8c4;
+    font-family: var(--font-body);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    text-align: center;
+}
+
+@media (max-width: 600px) {
+    .modal-content.mail-modal-content {
+        padding: 30px 18px 22px;
+    }
+
+    .modal-content.mail-modal-content .form-header h3 {
+        font-size: 1.7rem;
+    }
+
+    .mail-modal-address {
+        font-size: 0.95rem;
+    }
+}
+
 /* =========================================
    REPORTES DE PAUTA (Gestión y panel del cliente)
    ========================================= */

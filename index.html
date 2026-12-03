@@ -17,7 +17,7 @@
     <meta name="twitter:card" content="summary_large_image">
 
     <link rel="icon" type="image/png" href="/assets/favicon.png?v=3">
-    <link rel="stylesheet" href="/styles.css?v=5.2">
+    <link rel="stylesheet" href="/styles.css?v=5.3">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
@@ -670,7 +670,7 @@
                     <span class="contact-channel-desc" data-i18n="contact_ch_wa_d">Chat directo con el equipo. Respuesta inmediata.</span>
                     <span class="contact-channel-cta"><span data-i18n="contact_ch_wa_cta">Abrir chat</span> <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
                 </a>
-                <a class="contact-channel" href="mailto:motoradvertisingservice@gmail.com">
+                <a class="contact-channel" id="btn-correo" href="mailto:motoradvertisingservice@gmail.com">
                     <div class="contact-channel-icon"><i class="fas fa-envelope" aria-hidden="true"></i></div>
                     <span class="contact-channel-name" data-i18n="contact_ch_mail">Correo</span>
                     <span class="contact-channel-desc" data-i18n="contact_ch_mail_d">Cuéntanos tu proyecto y te respondemos.</span>
@@ -691,6 +691,25 @@
             </div>
         </div>
     </section>
+
+    <!-- Correo: mailto no hace nada en equipos sin app de correo configurada (muy común en Windows),
+         así que la tarjeta "Correo" abre esta ventana con opciones que siempre funcionan. -->
+    <div id="mail-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="mail-modal-title">
+        <div class="modal-content mail-modal-content">
+            <button class="modal-close" id="mail-modal-close" aria-label="Cerrar">&times;</button>
+            <div class="form-header">
+                <h3 id="mail-modal-title" data-i18n="mail_modal_title">Escríbenos</h3>
+                <p data-i18n="mail_modal_desc">Cuéntanos tu proyecto a este correo y te respondemos el mismo día.</p>
+            </div>
+            <p class="mail-modal-address" id="mail-modal-address">motoradvertisingservice@gmail.com</p>
+            <div class="mail-modal-actions">
+                <a class="btn btn-primary" id="mail-gmail" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=motoradvertisingservice@gmail.com&amp;su=Proyecto%20desde%20motoradvertising.co" target="_blank" rel="noopener"><i class="fab fa-google" aria-hidden="true"></i> <span data-i18n="mail_gmail">Abrir en Gmail</span></a>
+                <a class="btn btn-secondary" id="mail-app" href="mailto:motoradvertisingservice@gmail.com?subject=Proyecto%20desde%20motoradvertising.co"><i class="fas fa-envelope" aria-hidden="true"></i> <span data-i18n="mail_app">Abrir mi app de correo</span></a>
+                <button type="button" class="btn btn-secondary" id="mail-copy"><i class="far fa-copy" aria-hidden="true"></i> <span data-i18n="mail_copy">Copiar correo</span></button>
+            </div>
+            <p class="mail-modal-status" id="mail-modal-status" role="status" aria-live="polite"></p>
+        </div>
+    </div>
 
     <!-- Modal System -->
     <div id="contact-modal" class="modal-overlay">
@@ -904,7 +923,7 @@
 
     <div class="overlay"></div>
 
-    <script src="/script.js?v=5.9" defer></script>
+    <script src="/script.js?v=6.0" defer></script>
     <script src="/assets/js/scheduler.js?v=1.2" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
     <script src="/assets/js/auth.js?v=1.2" defer></script>
