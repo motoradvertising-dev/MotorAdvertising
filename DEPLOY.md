@@ -1,13 +1,15 @@
 # Despliegue: Motor Advertising (GitHub Pages + Supabase + Resend)
 
 Esta guía despliega el sitio en GitHub Pages y procesa los formularios con una
-**Supabase Edge Function** que envía correos vía **Resend** a
-`motoradvertisingservice@gmail.com`.
+**Supabase Edge Function** que envía correos vía **Resend**: «Soy una Empresa» y «Soy un
+Profesional» a `comercial@motoradvertising.co` (se leen y responden en `/admin/correo/`) y
+la creación de cuenta a `motoradvertisingservice@gmail.com`.
 
 **Arquitectura final:**
 - Sitio estático (HTML/CSS/JS) → GitHub Pages en `motoradvertising.co` (+ `www`).
 - Formularios → `POST https://<TU-PROYECTO>.supabase.co/functions/v1/contact-form`.
-- Correo → Resend (desde la Edge Function) hacia `motoradvertisingservice@gmail.com`.
+- Correo → Resend (desde la Edge Function) hacia `comercial@motoradvertising.co` (empresa y profesional)
+  y `motoradvertisingservice@gmail.com` (creación de cuenta).
 
 Hostinger se usa **solo para el DNS** (tienes el dominio ahí). No necesitas plan de
 hosting. No se usa Node, Railway, PHP, Cloudflare, Vercel ni Netlify.
@@ -174,7 +176,8 @@ Vuelve a hacer commit y push tras este cambio.
 
 3. **En el sitio real**: abre `https://motoradvertising.co`, envía el modal de contacto
    y el de creación-de-cuenta. En la consola del navegador (F12) NO debe haber error CORS.
-4. Revisa la bandeja de `motoradvertisingservice@gmail.com`. Si cae en Spam/Promociones
+4. Revisa el panel `/admin/correo/` (empresa y profesional; llega además el aviso a Gmail) y la
+   bandeja de `motoradvertisingservice@gmail.com` (creación de cuenta). Si cae en Spam/Promociones
    las primeras veces (normal en dominio nuevo), márcalo "No es spam" y muévelo a Principal.
 
 ---

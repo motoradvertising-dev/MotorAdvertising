@@ -11,7 +11,8 @@
  *   - "profesional" -> contacto profesional (name, email, role, portfolio, experience)
  *   - "cuenta"      -> creacion de cuenta (negocio, gmail, contrasena_gmail, ...)
  *
- * Envia el correo via Resend a motoradvertisingservice@gmail.com.
+ * Envia el correo via Resend: "empresa" y "profesional" a comercial@motoradvertising.co
+ * (se leen y responden en el panel /admin/correo/); "cuenta" a la cuenta de Google del equipo.
  * La API key NUNCA va en el repo ni en el frontend: se lee de un SECRET de
  * Supabase (RESEND_API_KEY). Ver DEPLOY.md.
  *
@@ -37,7 +38,13 @@ const ALLOWED_ORIGINS = new Set<string>([
   "http://127.0.0.1:8080",
 ]);
 
-const NOTIFY_TO = "motoradvertisingservice@gmail.com";
+// Empresa y Profesional llegan a la bandeja comercial@ (Resend Inboxes): se leen en el
+// panel /admin/correo/, que responde al visitante gracias al reply_to.
+const BANDEJA_COMERCIAL = "comercial@motoradvertising.co";
+// Cuenta de Google del equipo. Recibe "cuenta" (trae contraseñas y es para el asesor) y es la
+// invitada de las citas en Google Calendar, para que la reunión entre directo a su calendario
+// (comercial@ no tiene calendario).
+const GMAIL_EQUIPO = "motoradvertisingservice@gmail.com";
 
 // ── CORS ──────────────────────────────────────────────────────────────────
 function corsHeaders(origin: string | null): Record<string, string> {
@@ -266,7 +273,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
           `Nombre: ${fields.name}\nEmail: ${fields.email}\nTipo: ${typeLabel}\n` +
           `ID de solicitud: ${requestId}`,
         ctz: "America/Bogota",
-        add: [fields.email, NOTIFY_TO].join(","),
+        add: [fields.email, GMAIL_EQUIPO].join(","),
       }).toString();
 
     citaHtml = `
@@ -305,7 +312,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   if (RESEND_API_KEY !== "") {
     const payload: Record<string, unknown> = {
       from: RESEND_FROM, // DEBE ser de un dominio VERIFICADO en Resend.
-      to: [NOTIFY_TO],
+      to: [type === "cuenta" ? GMAIL_EQUIPO : BANDEJA_COMERCIAL],
       subject,
       html,
       text,
