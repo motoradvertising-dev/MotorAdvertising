@@ -291,7 +291,7 @@ if (btnSuccessBack) btnSuccessBack.addEventListener('click', closeModal);
 // común en Windows), así que la tarjeta abre una ventana con la dirección y tres
 // salidas que siempre funcionan: Gmail en la web, la app de correo o copiarla.
 (function () {
-    const MAIL_ADDR = 'motoradvertisingservice@gmail.com';
+    const MAIL_ADDR = 'comercial@motoradvertising.co';
     const btnCorreo = document.getElementById('btn-correo');
     const mailModal = document.getElementById('mail-modal');
     if (!btnCorreo || !mailModal) return;
@@ -412,7 +412,8 @@ function handleFormSubmit(e, type) {
                     citaEl.classList.add('show');
                 }
                 // Enlace "Añadir a Google Calendar" (evento de 1 hora, hora Colombia,
-                // con el correo del formulario y el del equipo como invitados)
+                // con el correo del formulario y el del equipo como invitados; el del equipo es la
+                // cuenta de Google, no comercial@, para que la cita entre directo a su calendario)
                 if (gcalEl) {
                     const ymd = data.fecha_cita.replace(/-/g, '');
                     const hh = parseInt(data.hora_cita.slice(0, 2), 10);
