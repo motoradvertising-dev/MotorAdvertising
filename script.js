@@ -1880,7 +1880,7 @@ document.addEventListener("DOMContentLoaded", () => {
             color: '#d97706',
             colorClass: 'case-color-amber',
             thumbnail: '/assets/legal_liquidacion_thumb.jpg',
-            videoUrl: '/assets/videos/legal-liquidacion.mp4',
+            videoUrl: 'https://res.cloudinary.com/dhw9jix2n/video/upload/w_720,q_auto/v1796275951/copy_4AA01F5A-3A79-4F0E-B9D2-E07C8F13153B_umz4ht.mp4',
         },
         {
             title: 'La Magia de los Eventos',
@@ -1931,7 +1931,7 @@ document.addEventListener("DOMContentLoaded", () => {
             color: '#f43f5e',
             colorClass: 'case-color-rose',
             thumbnail: '/assets/legal_36horas_thumb.jpg',
-            videoUrl: '/assets/videos/legal-36-horas.mp4',
+            videoUrl: 'https://res.cloudinary.com/dhw9jix2n/video/upload/w_720,q_auto/v1796275954/copy_7BA60C3F-C2E9-44A7-914A-4EB45C6AF7A9_zx2s7z.mp4',
         },
         {
             title: 'Cirugía Capilar: Clientes que Vuelven',
