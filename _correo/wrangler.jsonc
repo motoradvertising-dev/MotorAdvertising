@@ -23,12 +23,12 @@
   },
 
   // Base de datos D1: sesiones, intentos de inicio de sesión, firma y webhooks procesados.
-  // Crea la base con `npx wrangler d1 create motor-correo` y pega aquí el database_id que te devuelve.
+  // Creada con `npx wrangler d1 create motor-correo` (el database_id no es secreto).
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "motor-correo",
-      "database_id": "PEGAR-AQUI-EL-ID-DE-D1"
+      "database_id": "bfbab75d-5959-4910-97af-516acac7bbf6"
     }
   ],
 

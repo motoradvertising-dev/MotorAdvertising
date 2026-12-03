@@ -2,7 +2,7 @@
 
 Panel privado para leer y responder el correo de **comercial@motoradvertising.co** desde el celular o el computador, con **Resend Inboxes**.
 
-- **Dónde vive:** en un Cloudflare Worker (plan gratuito), en `https://motor-correo.<tu-subdominio>.workers.dev/admin/correo/`. La dirección `https://motoradvertising.co/admin/correo/` redirige allí.
+- **Dónde vive:** en un Cloudflare Worker (plan gratuito), en `https://motor-correo.motoradvertisingservice.workers.dev/admin/correo/`. La dirección `https://motoradvertising.co/admin/correo/` redirige allí.
 - **Por qué Cloudflare y no el sitio:** el sitio está en GitHub Pages, que solo sirve archivos estáticos. El panel necesita un servidor que guarde la clave de Resend y maneje la sesión con una cookie segura. Supabase no sirve para esto: su dominio es de terceros para el navegador, y Safari en el iPhone bloquea esas cookies. Vercel gratis no permite uso comercial.
 - **Costo:** $0. Se usan el plan gratuito de Cloudflare Workers con la base D1 y el plan gratuito de Resend.
 
@@ -90,7 +90,7 @@ El plan gratuito permite **3 bandejas**. Las que crees después aparecen solas e
 ### 2.1 Cuenta
 
 1. Crea una cuenta gratuita en <https://dash.cloudflare.com/sign-up>.
-2. Abre **Workers & Pages**. La primera vez pide un **subdominio de workers.dev** (por ejemplo `motoradvertising`). El panel quedará en `https://motor-correo.<subdominio>.workers.dev`.
+2. Abre **Workers & Pages**. La primera vez pide un **subdominio de workers.dev** (por ejemplo `motoradvertising`). El panel quedará en `https://motor-correo.motoradvertisingservice.workers.dev`.
 
 No hace falta mover el DNS del dominio a Cloudflare.
 
@@ -123,7 +123,7 @@ npx wrangler d1 execute motor-correo --remote --file schema.sql
 npx wrangler deploy
 ```
 
-Al final imprime la dirección del panel: `https://motor-correo.<subdominio>.workers.dev`.
+Al final imprime la dirección del panel: `https://motor-correo.motoradvertisingservice.workers.dev`.
 
 ### 2.5 Secretos (contraseña y clave de Resend)
 
@@ -147,7 +147,7 @@ Los secretos se aplican de inmediato, sin volver a publicar.
 ## 3. Webhook (aviso a Gmail cuando llega un correo)
 
 1. Resend → **Webhooks** → **Add webhook**.
-2. URL: `https://motor-correo.<subdominio>.workers.dev/webhooks/resend`
+2. URL: `https://motor-correo.motoradvertisingservice.workers.dev/webhooks/resend`
 3. Evento: **`inbox.email.received`**. Solo ese; los demás se ignoran.
 4. Guarda, abre el webhook y copia el **Signing secret** (empieza por `whsec_`).
 5. Guárdalo en el Worker:

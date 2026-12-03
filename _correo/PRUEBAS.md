@@ -4,7 +4,7 @@ Lista para comprobar en producción que todo funciona. Marca cada punto.
 
 Cada correo enviado o recibido gasta 1 del cupo de 100 diarios, y cada destinatario cuenta aparte. Esta lista completa gasta unos 25. Hazla en un día tranquilo, o desactiva los avisos (`NOTIFY_ENABLED`) mientras pruebas.
 
-Cambia `<panel>` por `https://motor-correo.<subdominio>.workers.dev`.
+Cambia `<panel>` por `https://motor-correo.motoradvertisingservice.workers.dev`.
 
 ## A. DNS y Resend
 
