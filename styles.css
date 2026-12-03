@@ -2578,6 +2578,52 @@ footer {
     }
 }
 
+/* En la página principal se ven 8 casos; "Ver más casos" muestra el resto. */
+.case-card[hidden] {
+    display: none;
+}
+
+.cases-more-wrap {
+    display: flex;
+    justify-content: center;
+    margin-top: 40px;
+}
+
+.cases-more-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 15px 32px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--glass-border);
+    border-radius: 999px;
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease, background 0.3s ease;
+}
+
+.cases-more-btn:hover,
+.cases-more-btn:focus-visible {
+    border-color: #59a8c4;
+    box-shadow: 0 0 22px var(--accent-glow);
+    background: rgba(255, 255, 255, 0.06);
+    outline: none;
+}
+
+.cases-more-btn[hidden] {
+    display: none;
+}
+
+.cases-more-count {
+    color: #59a8c4;
+    letter-spacing: 0.1em;
+}
+
 .case-card {
     position: relative;
     aspect-ratio: 9/16;

@@ -1857,21 +1857,21 @@ document.addEventListener("DOMContentLoaded", () => {
             videoUrl: 'https://res.cloudinary.com/dhw9jix2n/video/upload/v1773900522/Video_amanecer_ecoraconsiente_ai77wl.mp4',
         },
         {
-            title: 'Justicia con Empatía',
-            title_en: 'Justice with Empathy',
-            longDescription: 'Nadie busca un abogado por gusto, sino por necesidad. Para Soluciones Legales, humanizamos la marca para que el cliente sintiera alivio desde el primer anuncio. Creamos un puente directo a WhatsApp donde la asesoría se siente cercana, logrando que personas con problemas legales complejos den el primer paso con confianza y rapidez.',
-            longDescription_en: 'Nobody looks for a lawyer for fun — they do it out of need. For Soluciones Legales we humanized the brand so clients felt relief from the very first ad. We built a direct bridge to WhatsApp where the advice feels close and personal, getting people with complex legal problems to take the first step quickly and with confidence.',
-            tags: ['Legal', 'Confianza', 'Leads Calificados'],
-            tags_en: ['Legal', 'Trust', 'Qualified Leads'],
-            trigger: 'Paz Mental',
-            trigger_en: 'Peace of Mind',
-            psychDesc: 'Utilizamos el principio de reducción de incertidumbre. Presentar una solución clara y empática antes de que la ansiedad escale, posiciona a la marca como el "salvador" lógico ante una urgencia.',
-            psychDesc_en: 'We used the principle of uncertainty reduction. Presenting a clear, empathetic solution before anxiety escalates positions the brand as the logical "savior" in an urgent situation.',
-            icon: 'fas fa-comment',
-            color: '#0F394A',
-            colorClass: 'case-color-slate',
-            thumbnail: 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=800&h=1200&fit=crop',
-            videoUrl: 'https://res.cloudinary.com/dhw9jix2n/video/upload/v1773899658/Compa%C3%B1ia_soluciones_legales_f8volg.mp4',
+            title: 'Soluciones Legales: Antes de Firmar',
+            title_en: 'Soluciones Legales: Before You Sign',
+            longDescription: 'Cuando a alguien lo despiden, le ponen la liquidación sobre la mesa y la presión es firmar rápido. Para Soluciones Legales convertimos ese momento en el anuncio: un abogado real que en menos de 30 segundos repasa lo que debe incluir (cesantías, intereses, prima, vacaciones pendientes e indemnización si el despido fue sin justa causa) y advierte que esos derechos tienen plazo para reclamarse. El cierre pide un paso mínimo: mandar una foto de la liquidación por WhatsApp, así cada conversación llega con el caso en la mano.',
+            longDescription_en: 'When someone gets fired, the settlement papers land on the table and the pressure is to sign fast. For Soluciones Legales we turned that exact moment into the ad: a real lawyer who, in under 30 seconds, walks through what it must include (severance, its interest, the service bonus, pending vacation and compensation if the dismissal was without just cause) and warns that these rights have a deadline to be claimed. The close asks for one tiny step: send a photo of the settlement on WhatsApp, so every conversation arrives with the case already in hand.',
+            tags: ['Derecho Laboral', 'Contenido de Valor', 'WhatsApp'],
+            tags_en: ['Labor Law', 'Value Content', 'WhatsApp'],
+            trigger: 'Aversión a la Pérdida',
+            trigger_en: 'Loss Aversion',
+            psychDesc: 'La frase "mucha gente firma de afán y deja plata sobre la mesa" activa la aversión a la pérdida: duele más perder lo que ya es tuyo que ganar algo nuevo. Sumada al plazo para reclamar y a un paso tan pequeño como enviar una foto, la decisión de escribir se vuelve casi automática.',
+            psychDesc_en: 'The line "many people sign in a hurry and leave money on the table" triggers loss aversion: losing what is already yours hurts more than gaining something new. Combined with the deadline to claim and a step as small as sending a photo, the decision to reach out becomes almost automatic.',
+            icon: 'fas fa-file-signature',
+            color: '#d97706',
+            colorClass: 'case-color-amber',
+            thumbnail: '/assets/legal_liquidacion_thumb.jpg',
+            videoUrl: '/assets/videos/legal-liquidacion.mp4',
         },
         {
             title: 'La Magia de los Eventos',
@@ -1908,21 +1908,21 @@ document.addEventListener("DOMContentLoaded", () => {
             videoUrl: 'https://res.cloudinary.com/dhw9jix2n/video/upload/v1773900383/Macca_lc8teo.mp4',
         },
         {
-            title: 'Vital Balance: Salud Sin Fronteras',
-            title_en: 'Vital Balance: Health Without Borders',
-            longDescription: 'Vender salud en EE.UU. requiere precisión y respeto. Para Vital Balance, personalizamos los anuncios por ciudad para que cada persona sintiera que le hablábamos directamente a ella. Con una web sencilla y el poder de una llamada por WhatsApp, facilitamos que miles de pacientes accedan a Insulife, mejorando sus vidas mientras la empresa escala con orden y control.',
-            longDescription_en: 'Selling health in the U.S. requires precision and respect. For Vital Balance we personalized the ads by city so every person felt we were speaking directly to them. With a simple website and the power of a WhatsApp call, we made it easy for thousands of patients to access Insulife, improving their lives while the company scales with order and control.',
-            tags: ['Salud', 'Mercado USA', 'Impacto Social'],
-            tags_en: ['Health', 'US Market', 'Social Impact'],
-            trigger: 'Cuidado y Familia',
-            trigger_en: 'Care and Family',
-            psychDesc: 'Activamos el efecto de "Identidad de Endogrupo". Al hipersegmentar por contexto cultural, el paciente percibe que el mensaje fue diseñado exclusivamente para proteger y cuidar a su círculo más íntimo.',
-            psychDesc_en: 'We activated the "in-group identity" effect. By hyper-segmenting by cultural context, the patient feels the message was designed exclusively to protect and care for their closest circle.',
-            icon: 'fas fa-heart-pulse',
-            color: '#059669',
-            colorClass: 'case-color-emerald',
-            thumbnail: 'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=800&h=1200&fit=crop',
-            videoUrl: 'https://res.cloudinary.com/dhw9jix2n/video/upload/v1773900190/INSULIFE_Vital_Balance_kxxewe.mp4',
+            title: 'Soluciones Legales: Las 36 Horas Decisivas',
+            title_en: 'Soluciones Legales: The Decisive 36 Hours',
+            longDescription: 'Cuando capturan a un familiar, la familia no sabe qué hacer y el reloj ya está corriendo. Para Soluciones Legales explicamos en un video corto lo que casi nadie sabe: en Colombia la persona debe quedar a disposición de un juez dentro de las 36 horas siguientes, y en esa primera audiencia se decide si sigue detenida mientras avanza el proceso. El abogado muestra qué reunir desde ya (documentos que prueben que estudia o trabaja, su arraigo familiar y su residencia fija) y cierra pidiendo compartir el video. Así el contenido viaja de mano en mano y la firma queda como la referencia a la que se llama en una urgencia.',
+            longDescription_en: 'When a family member is arrested, the family doesn\'t know what to do and the clock is already running. For Soluciones Legales we explained in a short video what almost nobody knows: in Colombia the person must be brought before a judge within the following 36 hours, and that first hearing decides whether they stay in detention while the case moves forward. The lawyer shows what to gather right away (documents proving they study or work, their family ties and a fixed address) and closes by asking viewers to share the video. That way the content travels from hand to hand and the firm becomes the go-to reference in an emergency.',
+            tags: ['Derecho Penal', 'Contenido Compartible', 'Autoridad'],
+            tags_en: ['Criminal Law', 'Shareable Content', 'Authority'],
+            trigger: 'Urgencia y Protección',
+            trigger_en: 'Urgency and Protection',
+            psychDesc: 'Un plazo concreto (36 horas) convierte la angustia difusa en un plan de acción, y quien da ese plan gana autoridad inmediata. El cierre "compártelo, nunca sabes quién lo puede necesitar" activa el altruismo social: la gente reenvía para proteger a los suyos y la marca gana alcance orgánico.',
+            psychDesc_en: 'A concrete deadline (36 hours) turns diffuse anxiety into an action plan, and whoever provides that plan gains instant authority. The closing line "share it, you never know who might need it" triggers social altruism: people forward it to protect their own and the brand earns organic reach.',
+            icon: 'fas fa-gavel',
+            color: '#f43f5e',
+            colorClass: 'case-color-rose',
+            thumbnail: '/assets/legal_36horas_thumb.jpg',
+            videoUrl: '/assets/videos/legal-36-horas.mp4',
         },
         {
             title: 'Cirugía Capilar: Clientes que Vuelven',
@@ -1975,6 +1975,40 @@ document.addEventListener("DOMContentLoaded", () => {
             thumbnail: 'https://images.unsplash.com/photo-1604654894610-df63bc536371?w=800&h=1200&fit=crop',
             videoUrl: 'https://res.cloudinary.com/dhw9jix2n/video/upload/v1773900466/Regalo_Yomi_jylqri.mp4',
         },
+        {
+            title: 'Justicia con Empatía',
+            title_en: 'Justice with Empathy',
+            longDescription: 'Nadie busca un abogado por gusto, sino por necesidad. Para Soluciones Legales, humanizamos la marca para que el cliente sintiera alivio desde el primer anuncio. Creamos un puente directo a WhatsApp donde la asesoría se siente cercana, logrando que personas con problemas legales complejos den el primer paso con confianza y rapidez.',
+            longDescription_en: 'Nobody looks for a lawyer for fun — they do it out of need. For Soluciones Legales we humanized the brand so clients felt relief from the very first ad. We built a direct bridge to WhatsApp where the advice feels close and personal, getting people with complex legal problems to take the first step quickly and with confidence.',
+            tags: ['Legal', 'Confianza', 'Leads Calificados'],
+            tags_en: ['Legal', 'Trust', 'Qualified Leads'],
+            trigger: 'Paz Mental',
+            trigger_en: 'Peace of Mind',
+            psychDesc: 'Utilizamos el principio de reducción de incertidumbre. Presentar una solución clara y empática antes de que la ansiedad escale, posiciona a la marca como el "salvador" lógico ante una urgencia.',
+            psychDesc_en: 'We used the principle of uncertainty reduction. Presenting a clear, empathetic solution before anxiety escalates positions the brand as the logical "savior" in an urgent situation.',
+            icon: 'fas fa-comment',
+            color: '#0F394A',
+            colorClass: 'case-color-slate',
+            thumbnail: 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=800&h=1200&fit=crop',
+            videoUrl: 'https://res.cloudinary.com/dhw9jix2n/video/upload/v1773899658/Compa%C3%B1ia_soluciones_legales_f8volg.mp4',
+        },
+        {
+            title: 'Vital Balance: Salud Sin Fronteras',
+            title_en: 'Vital Balance: Health Without Borders',
+            longDescription: 'Vender salud en EE.UU. requiere precisión y respeto. Para Vital Balance, personalizamos los anuncios por ciudad para que cada persona sintiera que le hablábamos directamente a ella. Con una web sencilla y el poder de una llamada por WhatsApp, facilitamos que miles de pacientes accedan a Insulife, mejorando sus vidas mientras la empresa escala con orden y control.',
+            longDescription_en: 'Selling health in the U.S. requires precision and respect. For Vital Balance we personalized the ads by city so every person felt we were speaking directly to them. With a simple website and the power of a WhatsApp call, we made it easy for thousands of patients to access Insulife, improving their lives while the company scales with order and control.',
+            tags: ['Salud', 'Mercado USA', 'Impacto Social'],
+            tags_en: ['Health', 'US Market', 'Social Impact'],
+            trigger: 'Cuidado y Familia',
+            trigger_en: 'Care and Family',
+            psychDesc: 'Activamos el efecto de "Identidad de Endogrupo". Al hipersegmentar por contexto cultural, el paciente percibe que el mensaje fue diseñado exclusivamente para proteger y cuidar a su círculo más íntimo.',
+            psychDesc_en: 'We activated the "in-group identity" effect. By hyper-segmenting by cultural context, the patient feels the message was designed exclusively to protect and care for their closest circle.',
+            icon: 'fas fa-heart-pulse',
+            color: '#059669',
+            colorClass: 'case-color-emerald',
+            thumbnail: 'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=800&h=1200&fit=crop',
+            videoUrl: 'https://res.cloudinary.com/dhw9jix2n/video/upload/v1773900190/INSULIFE_Vital_Balance_kxxewe.mp4',
+        },
     ];
 
     // Textos fijos del modal de historias {es, en}
@@ -1987,6 +2021,8 @@ document.addEventListener("DOMContentLoaded", () => {
             view: 'Ver Análisis',
             cta_primary: 'Escalar mis resultados',
             cta_secondary: 'Ver Proceso',
+            more: 'Ver más casos',
+            less: 'Ver menos',
         },
         en: {
             behind: 'The Story Behind',
@@ -1996,6 +2032,8 @@ document.addEventListener("DOMContentLoaded", () => {
             view: 'View Analysis',
             cta_primary: 'Scale my results',
             cta_secondary: 'See the Process',
+            more: 'See more cases',
+            less: 'See less',
         }
     };
 
@@ -2023,13 +2061,31 @@ document.addEventListener("DOMContentLoaded", () => {
     const storyTouchRight = document.getElementById('story-touch-right');
     const casesGrid = document.getElementById('cases-grid');
 
+    // En la página principal se ven solo los primeros VISIBLE_CASES casos; el resto aparece con
+    // el botón "Ver más casos" (los ocultos siguen en el recorrido de historias).
+    const VISIBLE_CASES = 8;
+    let showAllCases = false;
+
+    function renderCasesMore(ui) {
+        const btn = document.getElementById('cases-more');
+        if (!btn) return;
+        const extra = CASES_DATA.length - VISIBLE_CASES;
+        btn.hidden = extra <= 0;
+        btn.setAttribute('aria-expanded', showAllCases ? 'true' : 'false');
+        btn.innerHTML = showAllCases
+            ? `<span>${ui.less}</span> <i class="fas fa-chevron-up" aria-hidden="true"></i>`
+            : `<span>${ui.more}</span> <span class="cases-more-count">+${extra}</span> <i class="fas fa-chevron-down" aria-hidden="true"></i>`;
+    }
+
     function renderCases() {
         if (!casesGrid) return;
         const ui = STORY_UI[window._currentLang] || STORY_UI.es;
-        casesGrid.innerHTML = CASES_DATA.map((c, i) => `
-            <div class="case-card" data-case="${i}">
-                <img src="${c.thumbnail}" alt="${caseField(c, 'title')}" class="case-thumb">
-                ${c.videoUrl ? `<video src="${c.videoUrl}" class="case-video-hover" loop playsinline></video>` : ''}
+        casesGrid.innerHTML = CASES_DATA.map((c, i) => {
+            const extra = i >= VISIBLE_CASES;
+            return `
+            <div class="case-card${extra ? ' case-card-extra' : ''}" data-case="${i}"${extra && !showAllCases ? ' hidden' : ''}>
+                <img src="${c.thumbnail}" alt="${caseField(c, 'title')}" class="case-thumb"${extra ? ' loading="lazy"' : ''}>
+                ${c.videoUrl ? `<video src="${c.videoUrl}" class="case-video-hover" loop playsinline${extra ? ' preload="none"' : ''}></video>` : ''}
                 <div class="case-overlay"></div>
                 <div class="case-card-content">
                     <div class="case-card-trigger" style="color:${c.color};">${caseField(c, 'trigger')}</div>
@@ -2040,7 +2096,9 @@ document.addEventListener("DOMContentLoaded", () => {
                     </div>
                 </div>
             </div>
-        `).join('');
+        `;
+        }).join('');
+        renderCasesMore(ui);
 
         // Re-bind clicks
         document.querySelectorAll('.case-card').forEach(card => {
@@ -2074,6 +2132,17 @@ document.addEventListener("DOMContentLoaded", () => {
     // Initialize
     document.addEventListener('DOMContentLoaded', () => {
         renderCases();
+
+        const casesMore = document.getElementById('cases-more');
+        if (casesMore && casesGrid) {
+            casesMore.addEventListener('click', () => {
+                showAllCases = !showAllCases;
+                casesGrid.querySelectorAll('.case-card-extra').forEach(card => { card.hidden = !showAllCases; });
+                renderCasesMore(STORY_UI[window._currentLang] || STORY_UI.es);
+                // Al cerrar, la sección se acorta: se lleva el botón a la vista para no dejar al usuario más abajo.
+                if (!showAllCases) casesMore.scrollIntoView({ block: 'center' });
+            });
+        }
 
         // Re-render las tarjetas al cambiar idioma (después de que applyLanguage corra)
         document.querySelectorAll('.lang-btn').forEach(btn => {
