@@ -20,7 +20,8 @@ En los comandos, `<fn>` es `https://seeaexvmdvmlbbezuosm.supabase.co/functions/v
 
 - [ ] Con tu sesión de Google de Motor en el sitio: icono de perfil → aparece **Correo** debajo de «Ver planes». Al tocarlo se abre el panel sin pedir contraseña.
 - [ ] `https://motoradvertising.co/admin/correo/` también abre el panel directo.
-- [ ] «Volver a Gestión» (en el menú del panel) lleva a Gestión.
+- [ ] El logo de arriba a la izquierda y «Volver a Gestión» (en el menú del panel) llevan a Gestión.
+- [ ] El ícono de la pestaña es el mismo del resto del sitio.
 - [ ] Con una cuenta de cliente (otra cuenta de Google): el menú **no** muestra «Correo», y `https://motoradvertising.co/admin/correo/` dice «Esta sección es solo para el administrador», sin ningún correo.
 - [ ] En una ventana de incógnito, `https://motoradvertising.co/admin/correo/` dice «Inicia sesión» y no muestra ningún correo.
 - [ ] `curl.exe -i <fn>/correo/bandejas` responde **401** (sin sesión).
