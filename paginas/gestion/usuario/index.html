@@ -603,7 +603,14 @@
                     }
                     var data = res.data || {};
                     if (!data.report) { setMsg('La función no devolvió un reporte. Revisa la configuración.', 'err'); return; }
-                    setMsg(data.saved ? 'Reporte generado. Quedó como BORRADOR: revísalo y publícalo desde el historial.' : 'Reporte generado (no se pudo guardar en historial).', 'ok');
+                    // Contra qué mes se comparó: la conclusión retoma el reporte anterior.
+                    var comparado = data.anterior_estado === 'usado' && data.anterior
+                        ? ' Se comparó con el reporte de ' + String(data.anterior.periodo || '').replace(/\s+/g, ' ').trim() + '.'
+                        : data.anterior_estado === 'no-hay' ? ' No había reporte de los meses anteriores para comparar.'
+                        : data.anterior_estado === 'periodo-no-reconocido' ? ' No se comparó con el mes anterior: escribe el período como «Septiembre 2026».'
+                        : data.anterior_estado === 'error' ? ' No se pudo leer el reporte anterior: se generó sin comparación.'
+                        : '';
+                    setMsg((data.saved ? 'Reporte generado. Quedó como BORRADOR: revísalo y publícalo desde el historial.' : 'Reporte generado (no se pudo guardar en historial).') + comparado, 'ok');
                     renderReport(data.report, {
                         cliente: profile.full_name || profile.email,
                         periodo: periodo,
