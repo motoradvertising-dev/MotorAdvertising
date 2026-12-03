@@ -39,7 +39,6 @@ Sitio web oficial de **Motor Advertising**, agencia de crecimiento digital (perf
 ├── paginas/
 │   ├── services/           # Página de servicios
 │   ├── pauta/              # Dashboard de paid media (React vía CDN — ver REFACTOR.md F3)
-│   ├── contacto/           # Formulario de contacto (empresa / profesional)
 │   ├── planes/             # 💳 Planes Inicial / Crecimiento / Elite
 │   ├── login/              # 🔐 Iniciar sesión / crear cuenta (Google + email)
 │   ├── creacion-de-cuenta/ # Onboarding de clientes de pauta
@@ -103,7 +102,7 @@ npm run dev        # http-server en http://localhost:8080
 No hay build: lo que está en el repo es exactamente lo que se publica.
 
 **Convenciones:**
-- Cache-busting manual: al tocar `styles.css` o `script.js`, subir la versión `?v=` **en todas las páginas que los cargan** (index, services, pauta, contacto, creacion-de-cuenta, planes).
+- Cache-busting manual: al tocar `styles.css` o `script.js`, subir la versión `?v=` **en todas las páginas que los cargan** (index, services, pauta, creacion-de-cuenta, planes, login, perfil, gestion).
 - Texto visible: si tiene `data-i18n`, actualizar también el diccionario `translations` (es **y** en) en `script.js`.
 - Páginas de propuestas de clientes: siempre con `<meta name="robots" content="noindex">`.
 - Enlaces externos: siempre `target="_blank" rel="noopener"`.

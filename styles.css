@@ -946,32 +946,10 @@ footer {
     margin-bottom: 40px;
 }
 
-.contact-options {
-    display: flex;
-    gap: 30px;
-    justify-content: center;
-}
-
-.contact-options .btn {
-    font-family: var(--font-heading);
-    font-size: 1.1rem;
-    padding: 18px 45px;
-    min-width: 250px;
-}
-
 @media (max-width: 768px) {
     .contact-title {
         font-size: clamp(2rem, 8vw, 3rem);
         letter-spacing: 1px;
-    }
-    .contact-options {
-        flex-direction: column;
-        gap: 15px;
-        align-items: center;
-    }
-    .contact-options .btn {
-        min-width: 100%;
-        width: 100%;
     }
 }
 
