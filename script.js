@@ -12,6 +12,15 @@ function throttle(func, limit) {
     }
 }
 
+// Volumen de los videos con sonido del sitio (casos de éxito e historias): a la mitad.
+// Se fija antes de cada play() y, como respaldo, en el evento "play" de cualquier video.
+// En iPhone/iPad Safari ignora el volumen que fija la página (solo manda el botón del equipo).
+const VIDEO_VOLUME = 0.5;
+document.addEventListener('play', (e) => {
+    const v = e.target;
+    if (v instanceof HTMLMediaElement && v.volume !== VIDEO_VOLUME) v.volume = VIDEO_VOLUME;
+}, true);
+
 // Force Hero Video Autoplay Safari/Mobile Safeguard
 document.addEventListener('DOMContentLoaded', () => {
     const heroVideo = document.querySelector('.hero-video-bg');
@@ -2080,8 +2089,10 @@ document.addEventListener("DOMContentLoaded", () => {
     function renderCases() {
         if (!casesGrid) return;
         const ui = STORY_UI[window._currentLang] || STORY_UI.es;
+        // Solo se limita donde existe el botón "Ver más" (página principal); en /paginas/pauta se ven todos.
+        const limitar = !!document.getElementById('cases-more');
         casesGrid.innerHTML = CASES_DATA.map((c, i) => {
-            const extra = i >= VISIBLE_CASES;
+            const extra = limitar && i >= VISIBLE_CASES;
             return `
             <div class="case-card${extra ? ' case-card-extra' : ''}" data-case="${i}"${extra && !showAllCases ? ' hidden' : ''}>
                 <img src="${c.thumbnail}" alt="${caseField(c, 'title')}" class="case-thumb"${extra ? ' loading="lazy"' : ''}>
@@ -2108,6 +2119,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (video) {
                     video.currentTime = 0;
                     video.muted = false;
+                    video.volume = VIDEO_VOLUME;
                     video.play().catch(e => {
                         console.log('Hover video play with sound blocked, playing muted');
                         video.muted = true;
@@ -2232,6 +2244,7 @@ document.addEventListener("DOMContentLoaded", () => {
             storyVideo.src = c.videoUrl;
             storyVideo.loop = false; // Queremos que termine para ir al siguiente
             storyVideo.muted = false;
+            storyVideo.volume = VIDEO_VOLUME;
             
             storyVideo.ontimeupdate = () => {
                 if (storyVideo.duration) {
