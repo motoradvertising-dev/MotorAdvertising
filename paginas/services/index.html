@@ -23,12 +23,13 @@
     .svc-hero-sub{color:var(--text-secondary);font-size:1.15rem;max-width:650px;margin:0 auto 50px;line-height:1.7;}
 
     /* Pill Tabs Navigation */
-    .svc-tabs{position:sticky;top:65px;z-index:500;display:flex;justify-content:center;gap:8px;padding:12px 20px;background:rgba(0,0,0,.85);backdrop-filter:blur(15px);border-bottom:1px solid var(--glass-border);flex-wrap:wrap;}
+    /* --nav-h y --tabs-h los mide el script (altura real del menú fijo y de esta barra); los valores de respaldo son los de escritorio. */
+    .svc-tabs{position:sticky;top:var(--nav-h,82px);z-index:500;display:flex;justify-content:center;gap:8px;padding:12px 20px;background:rgba(0,0,0,.85);backdrop-filter:blur(15px);border-bottom:1px solid var(--glass-border);flex-wrap:wrap;}
     .svc-tab{padding:8px 18px;border-radius:20px;border:1px solid var(--glass-border);background:transparent;color:var(--text-secondary);font-family:var(--font-body);font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:1px;cursor:pointer;transition:all .3s ease;white-space:nowrap;}
     .svc-tab:hover,.svc-tab.active{background:var(--accent-color);color:#fff;border-color:var(--accent-color);box-shadow:0 0 15px var(--accent-glow);}
 
     /* Service Section Base */
-    .svc-section{padding:120px 40px;position:relative;scroll-margin-top:130px;overflow:hidden;}
+    .svc-section{padding:120px 40px;position:relative;scroll-margin-top:calc(var(--nav-h,82px) + var(--tabs-h,58px));overflow:hidden;}
     .svc-section:nth-child(even){border-top:1px solid var(--glass-border);border-bottom:1px solid var(--glass-border);}
     .svc-inner{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:center;}
     .svc-inner.reverse{direction:rtl;} .svc-inner.reverse>*{direction:ltr;}
@@ -166,7 +167,7 @@
         .svc-section{padding:80px 20px;}
     }
     @media(max-width:768px){
-        .svc-tabs{gap:6px;top:60px;}
+        .svc-tabs{gap:6px;top:var(--nav-h,68px);}
         .svc-tab{font-size:.65rem;padding:6px 12px;}
         .svc-hero-title{font-size:2.5rem;}
         .svc-title{font-size:2rem;}
@@ -505,9 +506,35 @@
     /* ===== PILL TABS ===== */
     const tabs=document.querySelectorAll('.svc-tab');
     const sections=document.querySelectorAll('.svc-section');
+    // La barra de pestañas se pega justo debajo del menú fijo: se mide su altura real
+    // (cambia con el ancho, la sesión y las fuentes) para que el menú no tape las pestañas.
+    (function(){
+        const nav=document.querySelector('.navbar'), bar=document.getElementById('svc-tabs');
+        if(!nav||!bar)return;
+        const root=document.documentElement.style;
+        const medir=()=>{root.setProperty('--nav-h',nav.getBoundingClientRect().height+'px');root.setProperty('--tabs-h',bar.getBoundingClientRect().height+'px');};
+        medir();
+        if('ResizeObserver' in window){const ro=new ResizeObserver(medir);ro.observe(nav,{box:'border-box'});ro.observe(bar,{box:'border-box'});}
+        else window.addEventListener('resize',medir);
+    })();
     tabs.forEach(t=>t.addEventListener('click',()=>{const el=document.getElementById(t.dataset.target);if(el)el.scrollIntoView({behavior:'smooth'});}));
-    const tabObs=new IntersectionObserver((entries)=>{entries.forEach(e=>{if(e.isIntersecting){tabs.forEach(t=>t.classList.toggle('active',t.dataset.target===e.target.id));}});},{threshold:.3,rootMargin:'-130px 0px -40% 0px'});
-    sections.forEach(s=>tabObs.observe(s));
+    // Pestaña marcada = la sección que cruza una línea un tercio por debajo de la barra.
+    // (Antes se exigía ver el 30 % de la sección: en celular Chatbots y CRM son tan largas que nunca se marcaban.)
+    (function(){
+        const bar=document.getElementById('svc-tabs');
+        if(!bar||!sections.length)return;
+        let pendiente=false;
+        const marcar=()=>{
+            pendiente=false;
+            const abajo=bar.getBoundingClientRect().bottom, linea=abajo+(window.innerHeight-abajo)/3;
+            let activa=sections[0].id;
+            sections.forEach(s=>{if(s.getBoundingClientRect().top<=linea)activa=s.id;});
+            tabs.forEach(t=>t.classList.toggle('active',t.dataset.target===activa));
+        };
+        window.addEventListener('scroll',()=>{if(!pendiente){pendiente=true;requestAnimationFrame(marcar);}},{passive:true});
+        window.addEventListener('resize',marcar);
+        marcar();
+    })();
 
     /* ===== HASH SCROLL ON LOAD ===== */
     if(window.location.hash){const el=document.querySelector(window.location.hash);if(el)setTimeout(()=>el.scrollIntoView({behavior:'smooth'}),300);}
