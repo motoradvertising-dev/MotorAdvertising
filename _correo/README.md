@@ -78,7 +78,10 @@ El plan gratuito permite **3 bandejas**. Las que crees después aparecen solas e
 2. Nombre: `panel-correo (Cloudflare)`. Permiso: **Full access**, porque Inboxes lo necesita; la clave de solo envío no alcanza.
 3. Cópiala una sola vez y pégala **solo** en el comando `npx wrangler secret put RESEND_API_KEY` del paso 2.5. Nunca la pegues en un chat, un correo ni un archivo del repositorio.
 
-Esta clave es distinta de la que usa Supabase para el formulario. Si una se filtra, se revoca sin afectar la otra.
+**También sirve la clave que ya usa el formulario (Supabase)**, siempre que en Resend → API Keys su permiso diga **Full access**. Si dice *Sending access*, el panel muestra «La clave de API de Resend no es válida o no tiene acceso completo» y hay que crear una nueva.
+
+- Con una sola clave para los dos, si algún día la revocas o la cambias, el formulario y el panel dejan de funcionar a la vez. Hay que actualizarla en los dos lados: en Supabase con `supabase secrets set RESEND_API_KEY=…` y aquí con `npx wrangler secret put RESEND_API_KEY`.
+- Con claves separadas, cada una se revoca sin afectar la otra.
 
 ---
 
