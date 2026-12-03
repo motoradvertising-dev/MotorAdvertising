@@ -286,7 +286,9 @@ export async function manejarApi(request, env, url) {
 
   const sesion = await sesionActual(request, env);
   // La pantalla de acceso pregunta si ya hay sesión: sin sesión no es un error.
-  if (!sesion && clave === 'GET /api/sesion') return json({ autenticado: false });
+  if (!sesion && clave === 'GET /api/sesion') {
+    return json({ autenticado: false, contrasena: Boolean(env.ADMIN_PASSWORD_HASH) });
+  }
   if (!sesion) return error('Sesión requerida.', 401);
 
   if (request.method !== 'GET' && request.method !== 'HEAD') {

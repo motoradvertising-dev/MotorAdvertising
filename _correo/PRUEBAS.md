@@ -13,19 +13,21 @@ Cambia `<panel>` por `https://motor-correo.motoradvertisingservice.workers.dev`.
 - [ ] En Resend → Domains, la recepción de motoradvertising.co aparece como verificada.
 - [ ] En Resend → Inboxes existe `comercial@motoradvertising.co`.
 
-## B. El acceso bloquea a quien no tiene sesión
+## B. Entrar con la cuenta de Google y bloquear a los demás
 
-- [ ] En una ventana de incógnito, `<panel>/admin/correo/` pide la contraseña.
-- [ ] Con una contraseña incorrecta sale «Contraseña incorrecta.».
-- [ ] Al 6.º intento fallido seguido sale «Demasiados intentos. Espera … minutos» y no deja entrar ni con la contraseña correcta.
-  - Para desbloquear antes: `npx wrangler d1 execute motor-correo --remote --command "DELETE FROM intentos_login"`
+- [ ] Con tu sesión de Google de Motor en el sitio: icono de perfil → aparece **Correo** debajo de «Ver planes». Al tocarlo se abre el panel sin pedir contraseña.
+- [ ] `https://motoradvertising.co/admin/correo/` también abre el panel directo.
+- [ ] Desde el panel, «atrás» vuelve a la página del sitio y no reabre el correo solo.
+- [ ] Con una cuenta de cliente (otra cuenta de Google): el menú **no** muestra «Correo», y `https://motoradvertising.co/admin/correo/` dice «Esta sección es solo para el administrador».
+- [ ] En una ventana de incógnito, `<panel>/admin/correo/` muestra «Entrar con mi cuenta» y ningún correo.
 - [ ] En incógnito, `<panel>/api/bandejas` responde `{"error":"Sesión requerida."}`.
 - [ ] En incógnito, `<panel>/api/hilos?bandeja=x&carpeta=inbox` también responde `Sesión requerida.`.
-- [ ] Con la contraseña correcta entra y muestra la Entrada.
-- [ ] En las herramientas del navegador (Application → Cookies), la cookie `__Host-mc_sesion` aparece con HttpOnly ✓, Secure ✓ y SameSite Strict.
-- [ ] El enlace de un aviso abierto en otro navegador sin sesión pide la contraseña y, después de entrar, abre ese hilo.
-- [ ] «Cerrar sesión» vuelve a la pantalla de acceso. Al recargar o tocar «atrás» no se ven correos.
+- [ ] En las herramientas del navegador (Application → Cookies del panel), la cookie `__Host-mc_sesion` aparece con HttpOnly ✓, Secure ✓ y SameSite Strict.
+- [ ] El enlace de un aviso abierto en el celular con la sesión del sitio iniciada abre ese hilo directamente.
+- [ ] «Cerrar sesión» en el panel vuelve a la pantalla de acceso. Al recargar o tocar «atrás» no se ven correos.
 - [ ] `curl.exe -I <panel>/admin/correo/` muestra `x-robots-tag: noindex, nofollow, noarchive` y `content-security-policy`.
+- [ ] Solo si configuraste la contraseña de respaldo: «Usar contraseña de respaldo» con una contraseña incorrecta dice «Contraseña incorrecta.». Al 6.º fallo seguido dice «Demasiados intentos…» y no deja entrar.
+  - Para desbloquear antes: `npx wrangler d1 execute motor-correo --remote --command "DELETE FROM intentos_login"`
 
 ## C. Recibir
 

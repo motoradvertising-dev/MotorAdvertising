@@ -1,13 +1,14 @@
 // Panel privado de correo de Motor Advertising — Cloudflare Worker.
 //
 //   /admin/correo/        Panel (con sesión) o pantalla de acceso (sin sesión)
+//   /admin/correo/sso     Entrada con la cuenta de motoradvertising.co (POST desde el sitio)
 //   /api/*                API interna del panel (exige sesión y, al modificar, CSRF)
 //   /webhooks/resend      Webhook de Resend (exige firma válida)
 //
 // La clave de API de Resend solo existe aquí, en el servidor (secreto del Worker).
 
 import { manejarApi } from './api.js';
-import { sesionActual } from './auth.js';
+import { entrarConCuentaDelSitio, sesionActual } from './auth.js';
 import { conSeguridad, error } from './http.js';
 import { manejarWebhook } from './webhook.js';
 
@@ -24,6 +25,12 @@ async function servirArchivo(env, request, ruta) {
 async function manejar(request, env, url) {
   if (url.pathname === '/webhooks/resend') return manejarWebhook(request, env, url);
   if (url.pathname.startsWith('/api/')) return manejarApi(request, env, url);
+
+  // Entrada desde el menú de motoradvertising.co con la cuenta de Google (Supabase).
+  if (url.pathname === '/admin/correo/sso') {
+    if (request.method !== 'POST') return Response.redirect(url.origin + PANEL, 302);
+    return entrarConCuentaDelSitio(request, env, url);
+  }
 
   if (request.method !== 'GET' && request.method !== 'HEAD') return error('Método no permitido.', 405);
 

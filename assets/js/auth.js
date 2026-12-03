@@ -29,6 +29,11 @@
 
     var client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+    // Panel de correo (Cloudflare Worker, código en _correo/). Recibe el access
+    // token por POST y lo comprueba en su servidor contra Supabase (superadmin).
+    var CORREO_URL = 'https://motor-correo.motoradvertisingservice.workers.dev';
+    var RE_DESTINO_CORREO = /^#\/[A-Za-z0-9_\/-]{0,300}$/;
+
     /* ── API pública ─────────────────────────────────────────────────────── */
 
     var _profileCache = null;   // solo se guarda un resultado EXITOSO
@@ -71,6 +76,41 @@
 
         getSession: function () {
             return client.auth.getSession();
+        },
+
+        /**
+         * Abre el panel de correo con la sesión actual (sin otra contraseña).
+         * Envía el access token en un formulario POST (no en la URL, para que no
+         * quede en el historial ni en registros). El panel lo valida en su servidor
+         * y exige «Origin: https://motoradvertising.co»: la página desde la que se
+         * llame no puede tener <meta name="referrer" content="no-referrer"> (el
+         * navegador enviaría Origin: null).
+         * Resuelve false si no hay sesión (no navega).
+         * destino: enlace interno del panel, p. ej. '#/b/<bandeja>/h/<hilo>'.
+         */
+        abrirCorreo: function (destino) {
+            return client.auth.getSession().then(function (res) {
+                var session = res && res.data ? res.data.session : null;
+                if (!session || !session.access_token) return false;
+                var form = document.createElement('form');
+                form.method = 'POST';
+                form.action = CORREO_URL + '/admin/correo/sso';
+                form.style.display = 'none';
+                var campos = {
+                    token: session.access_token,
+                    destino: RE_DESTINO_CORREO.test(destino || '') ? destino : ''
+                };
+                Object.keys(campos).forEach(function (nombre) {
+                    var input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = nombre;
+                    input.value = campos[nombre];
+                    form.appendChild(input);
+                });
+                document.body.appendChild(form);
+                form.submit();
+                return true;
+            });
         },
 
         /**
@@ -175,10 +215,29 @@
             // Para el superadmin, su panel ES la Gestión de usuarios (una sola
             // página): "Mi panel" lo lleva allí. Si hace clic antes de que llegue
             // el perfil, /paginas/perfil/ también lo redirige a Gestión.
+            // El superadmin también ve "Correo" (debajo de "Ver planes"): abre el
+            // panel de correo con esta misma sesión de Google, sin otra contraseña.
             MotorAuth.getProfile().then(function (r) {
                 var p = r && r.data;
+                if (!p || p.role !== 'superadmin') return;
                 var panel = document.getElementById('nav-profile-panel');
-                if (p && p.role === 'superadmin' && panel) panel.setAttribute('href', '/paginas/gestion/');
+                if (panel) panel.setAttribute('href', '/paginas/gestion/');
+                var planes = menu.querySelector('a[href="/paginas/planes/"]');
+                if (planes && !document.getElementById('nav-profile-correo')) {
+                    var correo = document.createElement('a');
+                    correo.href = '/admin/correo/';
+                    correo.className = 'nav-profile-item';
+                    correo.id = 'nav-profile-correo';
+                    correo.innerHTML = '<i class="fas fa-envelope"></i> Correo';
+                    correo.addEventListener('click', function (e) {
+                        if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return; // nueva pestaña: va por /admin/correo/
+                        e.preventDefault();
+                        MotorAuth.abrirCorreo('').then(function (ok) {
+                            if (!ok) window.location.href = '/admin/correo/';
+                        }, function () { window.location.href = '/admin/correo/'; });
+                    });
+                    planes.insertAdjacentElement('afterend', correo);
+                }
             });
 
             var logoutBtn = document.getElementById('nav-profile-logout');

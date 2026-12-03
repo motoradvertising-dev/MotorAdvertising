@@ -42,7 +42,18 @@
     // (así siempre queda margen para responder).
     "NOTIFY_RESERVE": "10",
     // Límite diario del plan gratuito (solo se usa si Resend no lo informa).
-    "DAILY_LIMIT": "100"
+    "DAILY_LIMIT": "100",
+    // El enlace del aviso abre el correo a través del sitio (entra con la cuenta de Google).
+    "PANEL_URL": "https://motoradvertising.co",
+
+    // Entrada con la cuenta de motoradvertising.co (Google, vía Supabase).
+    // Solo entra quien tenga una sesión válida en el sitio, sea superadmin
+    // (función is_superadmin) y tenga uno de estos correos (separados por coma).
+    "SITIO_ORIGEN": "https://motoradvertising.co",
+    "ADMIN_EMAILS": "motoradvertisingservice@gmail.com",
+    "SUPABASE_URL": "https://seeaexvmdvmlbbezuosm.supabase.co",
+    // Clave pública de Supabase (la misma de assets/js/auth.js; no es secreta).
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_zxgQiR6EV3uWV_SCdlmz4w_A8XYtS9r"
   },
 
   "observability": { "enabled": true }

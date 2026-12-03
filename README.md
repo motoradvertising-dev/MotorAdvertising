@@ -57,6 +57,7 @@ Sitio web oficial de **Motor Advertising**, agencia de crecimiento digital (perf
 ### Navegación
 - Nav compartido (copiado por página — unificación pendiente, ver REFACTOR.md F5) con botón **Planes** e **icono de perfil**.
 - El icono de perfil muestra: *Iniciar sesión / Crear cuenta* (sin sesión) o *nombre, email, Ver planes, Cerrar sesión* (con sesión).
+- El superadmin ve además **Correo** debajo de *Ver planes*. Abre el panel de correo de comercial@ (`_correo/`, Cloudflare Worker) con la misma sesión de Google, mediante `MotorAuth.abrirCorreo()` en `assets/js/auth.js`. `/admin/correo/` hace lo mismo desde un enlace, por ejemplo el del aviso de correo nuevo. Ver `_correo/README.md`.
 - i18n ES/EN con `data-i18n` + diccionario en `script.js`; idioma persistido en `localStorage` (`motor_lang`).
 
 ### Planes (`/paginas/planes/`)

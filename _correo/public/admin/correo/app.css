@@ -256,6 +256,12 @@ a.mc-btn { color: var(--texto); text-decoration: none; }
 }
 .mc-acceso-caja input:focus { outline: none; border-color: var(--acento-claro); }
 .mc-acceso-error { color: #ff8a8d; font-size: .85rem; min-height: 1.3em; }
+.mc-acceso-error:empty { display: none; }
+.mc-acceso-caja > .mc-btn { min-height: 50px; }
+.mc-acceso-respaldo { color: var(--texto-2); font-size: .82rem; }
+.mc-acceso-respaldo summary { cursor: pointer; padding: 6px 2px; width: fit-content; }
+.mc-acceso-respaldo summary:hover { color: var(--texto); }
+.mc-acceso-respaldo form { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
 
 /* Escritorio: carpetas, lista y lectura en tres columnas */
 @media (min-width: 1000px) {

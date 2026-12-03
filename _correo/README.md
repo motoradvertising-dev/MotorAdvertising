@@ -2,7 +2,8 @@
 
 Panel privado para leer y responder el correo de **comercial@motoradvertising.co** desde el celular o el computador, con **Resend Inboxes**.
 
-- **Dónde vive:** en un Cloudflare Worker (plan gratuito), en `https://motor-correo.motoradvertisingservice.workers.dev/admin/correo/`. La dirección `https://motoradvertising.co/admin/correo/` redirige allí.
+- **Cómo se entra:** con tu sesión de Google en motoradvertising.co, sin otra contraseña. Icono de perfil → **Correo**, debajo de «Ver planes»; solo lo ve el superadmin. También sirve abrir `https://motoradvertising.co/admin/correo/`.
+- **Dónde vive:** en un Cloudflare Worker (plan gratuito), en `https://motor-correo.motoradvertisingservice.workers.dev/admin/correo/`.
 - **Por qué Cloudflare y no el sitio:** el sitio está en GitHub Pages, que solo sirve archivos estáticos. El panel necesita un servidor que guarde la clave de Resend y maneje la sesión con una cookie segura. Supabase no sirve para esto: su dominio es de terceros para el navegador, y Safari en el iPhone bloquea esas cookies. Vercel gratis no permite uso comercial.
 - **Costo:** $0. Se usan el plan gratuito de Cloudflare Workers con la base D1 y el plan gratuito de Resend.
 
@@ -125,20 +126,22 @@ npx wrangler deploy
 
 Al final imprime la dirección del panel: `https://motor-correo.motoradvertisingservice.workers.dev`.
 
-### 2.5 Secretos (contraseña y clave de Resend)
+### 2.5 Secretos (clave de Resend y contraseña de respaldo)
 
-Genera el hash de tu contraseña. Pide la contraseña sin mostrarla en pantalla y necesita al menos 14 caracteres; una frase de 4 o 5 palabras funciona bien:
-
-```powershell
-node tools/hash-password.mjs
-```
-
-Guarda los secretos. Cada comando te pide el valor:
+Guarda la clave de Resend. El comando te pide el valor:
 
 ```powershell
-npx wrangler secret put ADMIN_PASSWORD_HASH     # pega el hash que imprimió el paso anterior
 npx wrangler secret put RESEND_API_KEY          # pega la clave de API del paso 1.5
 ```
+
+**Contraseña de respaldo (opcional).** Normalmente se entra con la cuenta de Google del sitio. La contraseña solo sirve si Supabase o el inicio de sesión del sitio fallan. Si la quieres:
+
+```powershell
+node tools/hash-password.mjs                    # pide la contraseña (14 caracteres o más) sin mostrarla
+npx wrangler secret put ADMIN_PASSWORD_HASH     # pega el hash que imprimió el paso anterior
+```
+
+Sin ese secreto, la pantalla de acceso del panel no muestra la opción de contraseña. Para quitarla: `npx wrangler secret delete ADMIN_PASSWORD_HASH`.
 
 Los secretos se aplican de inmediato, sin volver a publicar.
 
@@ -170,7 +173,7 @@ El aviso incluye remitente, asunto y un enlace al hilo en el panel. **No** copia
 |---|---|
 | `RESEND_API_KEY` | Clave de API de Resend con acceso completo (paso 1.5). |
 | `RESEND_WEBHOOK_SECRET` | Secreto de firma del webhook, `whsec_…` (paso 3). |
-| `ADMIN_PASSWORD_HASH` | Hash de la contraseña del panel (`node tools/hash-password.mjs`). |
+| `ADMIN_PASSWORD_HASH` | Opcional. Hash de la contraseña de respaldo (`node tools/hash-password.mjs`). |
 
 **Variables normales** (en `wrangler.jsonc` → `vars`; después de cambiarlas, ejecuta `npx wrangler deploy`):
 
@@ -181,7 +184,11 @@ El aviso incluye remitente, asunto y un enlace al hilo en el panel. **No** copia
 | `NOTIFY_FROM` | `Avisos Motor Advertising <avisos@motoradvertising.co>` | Remitente del aviso. |
 | `NOTIFY_RESERVE` | `"10"` | Si quedan menos de 10 correos en el cupo del día, no se avisa, para que siempre puedas responder. |
 | `DAILY_LIMIT` | `"100"` | Límite diario, solo si Resend no lo informa. |
-| `PANEL_URL` | (opcional) | Dirección base del enlace del aviso. Por defecto se usa la del Worker. |
+| `PANEL_URL` | `https://motoradvertising.co` | Dirección base del enlace del aviso. Pasa por el sitio para entrar con la cuenta de Google. |
+| `SITIO_ORIGEN` | `https://motoradvertising.co` | Único sitio desde el que se acepta la entrada con cuenta (cabecera `Origin`). |
+| `ADMIN_EMAILS` | `motoradvertisingservice@gmail.com` | Correos que pueden entrar con su cuenta, separados por coma. Además deben ser superadmin en el sitio. |
+| `SUPABASE_URL` | `https://seeaexvmdvmlbbezuosm.supabase.co` | Proyecto de Supabase del sitio. |
+| `SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…` | Clave pública de Supabase, la misma de `assets/js/auth.js`. No es secreta. |
 
 Cambia estas variables en `wrangler.jsonc` y no en el panel de Cloudflare: cada `wrangler deploy` reemplaza lo que se haya cambiado en el panel.
 
@@ -206,7 +213,16 @@ Se aceptan **máximo 10 destinatarios por correo**. Este panel no hace envíos m
 
 ## 6. Seguridad
 
-- **Inicio de sesión:** contraseña única guardada como hash PBKDF2-SHA256 con sal, sin guardar nunca la contraseña.
+- **Entrada con la cuenta del sitio (la normal):**
+  - El menú del sitio envía al Worker el access token de Supabase de tu sesión, en un formulario POST. El token nunca va en la URL.
+  - El Worker solo acepta el envío si viene de `https://motoradvertising.co` (cabecera `Origin`). Luego comprueba en su servidor tres cosas:
+    1. que Supabase Auth acepte el token como válido y vigente;
+    2. que el correo de la cuenta esté en `ADMIN_EMAILS`;
+    3. que la función `is_superadmin()` de la base del sitio responda `true` con ese token.
+  - Si todo cuadra, crea su propia sesión, con la misma cookie que abajo. El token de Supabase no se guarda.
+  - Una cuenta de cliente, una sesión vencida o un token inventado vuelven a la pantalla de acceso con el motivo y cuentan como intento fallido.
+  - Quien entre a la cuenta de Google motoradvertisingservice@gmail.com entra también al correo. Mantén activa la verificación en 2 pasos de esa cuenta.
+- **Contraseña de respaldo (opcional):** hash PBKDF2-SHA256 con sal; la contraseña nunca se guarda.
   - Se usan 30.000 iteraciones porque el plan gratuito de Workers da unos 10 ms de CPU por petición. Lo compensan el límite de intentos y la contraseña de 14 caracteres o más.
 - **Límite de intentos:** 5 fallos por IP en 15 minutos, y 30 fallos en total de todas las IP en 15 minutos.
   - Si alguien ataca desde muchas IP, el panel puede quedar bloqueado hasta 15 minutos también para ti. Es el precio de frenar el ataque.
@@ -222,7 +238,7 @@ Se aceptan **máximo 10 destinatarios por correo**. Este panel no hace envíos m
   - Los enlaces abren en una pestaña nueva sin enviar el `Referer`.
 - **Cabeceras:**
   - CSP estricta sin scripts en línea, `X-Frame-Options: DENY` y `Referrer-Policy: no-referrer`.
-  - `X-Robots-Tag: noindex`, y `robots.txt` que bloquea todo. El panel no está en el menú ni en el sitemap.
+  - `X-Robots-Tag: noindex`, y `robots.txt` que bloquea todo. El panel solo aparece en el menú de perfil del superadmin; no está en el menú público ni en el sitemap.
 - **Adjuntos:** el panel pide a Resend un enlace firmado y temporal, y redirige a él. El archivo se descarga desde Resend, nunca desde el dominio del panel.
 
 **Cerrar todas las sesiones**, por ejemplo si perdiste el celular:
@@ -231,7 +247,11 @@ Se aceptan **máximo 10 destinatarios por correo**. Este panel no hace envíos m
 npx wrangler d1 execute motor-correo --remote --command "DELETE FROM sesiones"
 ```
 
-**Cambiar la contraseña:** genera un hash nuevo con `node tools/hash-password.mjs` y guárdalo con `npx wrangler secret put ADMIN_PASSWORD_HASH`. Después cierra todas las sesiones con el comando anterior.
+**Cambiar la contraseña de respaldo:** genera un hash nuevo con `node tools/hash-password.mjs` y guárdalo con `npx wrangler secret put ADMIN_PASSWORD_HASH`. Después cierra todas las sesiones con el comando anterior. Para quitarla del todo: `npx wrangler secret delete ADMIN_PASSWORD_HASH`.
+
+**Si cambias el dominio del sitio o el proyecto de Supabase:** actualiza `SITIO_ORIGEN`, `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` en `wrangler.jsonc`, y `CORREO_URL` en `assets/js/auth.js` si cambia la dirección del Worker. Luego publica con `npx wrangler deploy`.
+
+**Las páginas del sitio desde las que se abre el correo no pueden usar `<meta name="referrer" content="no-referrer">`.** Con esa política el navegador envía `Origin: null` y el panel rechaza la entrada.
 
 ---
 

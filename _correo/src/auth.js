@@ -1,6 +1,7 @@
-// Inicio de sesión del único administrador, sesiones, límite de intentos y CSRF.
+// Inicio de sesión del administrador (cuenta del sitio o contraseña de respaldo),
+// sesiones, límite de intentos y CSRF.
 
-import { error, json, leerJson } from './http.js';
+import { demasiadoGrande, error, json, leerJson } from './http.js';
 
 const COOKIE = '__Host-mc_sesion';
 const DURACION_SESION_S = 7 * 24 * 3600; // 7 días
@@ -111,6 +112,42 @@ export function verificarCsrf(request, url, sesion) {
   return null;
 }
 
+// Minutos que faltan para poder volver a intentar (0 si no hay bloqueo).
+// Lo comparten la contraseña y el acceso con la cuenta del sitio.
+async function minutosDeBloqueo(env, ip, t) {
+  const desde = t - VENTANA_INTENTOS_S;
+  const [porIp, total] = await env.DB.batch([
+    env.DB.prepare('SELECT COUNT(*) AS n, MIN(ts) AS primero FROM intentos_login WHERE ip = ? AND ts > ?').bind(ip, desde),
+    env.DB.prepare('SELECT COUNT(*) AS n, MIN(ts) AS primero FROM intentos_login WHERE ts > ?').bind(desde),
+  ]);
+  const filaIp = porIp.results[0];
+  const filaTotal = total.results[0];
+  if (filaIp.n < MAX_INTENTOS_IP && filaTotal.n < MAX_INTENTOS_TOTAL) return 0;
+  const primero = filaIp.n >= MAX_INTENTOS_IP ? filaIp.primero : filaTotal.primero;
+  return Math.max(1, Math.ceil((primero + VENTANA_INTENTOS_S - t) / 60));
+}
+
+function registrarFallo(env, ip, t) {
+  return env.DB.prepare('INSERT INTO intentos_login (ip, ts) VALUES (?, ?)').bind(ip, t).run();
+}
+
+// Crea la sesión en D1 y devuelve el token (va en la cookie) y el token CSRF.
+async function crearSesion(env, ip, t) {
+  const token = tokenAleatorio();
+  const csrf = tokenAleatorio();
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM intentos_login WHERE ip = ? OR ts <= ?').bind(ip, t - VENTANA_INTENTOS_S),
+    env.DB.prepare('DELETE FROM sesiones WHERE expira <= ?').bind(t),
+    env.DB.prepare('INSERT INTO sesiones (id, csrf, creada, expira) VALUES (?, ?, ?, ?)').bind(
+      await sha256(token),
+      csrf,
+      t,
+      t + DURACION_SESION_S,
+    ),
+  ]);
+  return { token, csrf };
+}
+
 export async function iniciarSesion(request, env, url) {
   if (!mismoOrigen(request, url)) return error('Origen no permitido.', 403);
   if (!(request.headers.get('Content-Type') || '').startsWith('application/json')) {
@@ -120,17 +157,9 @@ export async function iniciarSesion(request, env, url) {
 
   const ip = request.headers.get('CF-Connecting-IP') || 'desconocida';
   const t = ahora();
-  const desde = t - VENTANA_INTENTOS_S;
 
-  const [porIp, total] = await env.DB.batch([
-    env.DB.prepare('SELECT COUNT(*) AS n, MIN(ts) AS primero FROM intentos_login WHERE ip = ? AND ts > ?').bind(ip, desde),
-    env.DB.prepare('SELECT COUNT(*) AS n, MIN(ts) AS primero FROM intentos_login WHERE ts > ?').bind(desde),
-  ]);
-  const filaIp = porIp.results[0];
-  const filaTotal = total.results[0];
-  if (filaIp.n >= MAX_INTENTOS_IP || filaTotal.n >= MAX_INTENTOS_TOTAL) {
-    const primero = filaIp.n >= MAX_INTENTOS_IP ? filaIp.primero : filaTotal.primero;
-    const espera = Math.max(1, Math.ceil((primero + VENTANA_INTENTOS_S - t) / 60));
+  const espera = await minutosDeBloqueo(env, ip, t);
+  if (espera) {
     return error(`Demasiados intentos. Espera ${espera} minuto${espera === 1 ? '' : 's'} e inténtalo de nuevo.`, 429, {
       'Retry-After': String(espera * 60),
     });
@@ -149,23 +178,105 @@ export async function iniciarSesion(request, env, url) {
   }
 
   if (!correcta) {
-    await env.DB.prepare('INSERT INTO intentos_login (ip, ts) VALUES (?, ?)').bind(ip, t).run();
+    await registrarFallo(env, ip, t);
     return error('Contraseña incorrecta.', 401);
   }
 
-  const token = tokenAleatorio();
-  const csrf = tokenAleatorio();
-  await env.DB.batch([
-    env.DB.prepare('DELETE FROM intentos_login WHERE ip = ? OR ts <= ?').bind(ip, desde),
-    env.DB.prepare('DELETE FROM sesiones WHERE expira <= ?').bind(t),
-    env.DB.prepare('INSERT INTO sesiones (id, csrf, creada, expira) VALUES (?, ?, ?, ?)').bind(
-      await sha256(token),
-      csrf,
-      t,
-      t + DURACION_SESION_S,
-    ),
-  ]);
+  const { token, csrf } = await crearSesion(env, ip, t);
   return json({ ok: true, csrf }, 200, { 'Set-Cookie': cookieSesion(token, DURACION_SESION_S) });
+}
+
+// ── Acceso con la cuenta de motoradvertising.co (Google, vía Supabase) ──────
+//
+// El menú del sitio envía aquí, en un formulario POST, el access token de
+// Supabase del usuario. Se valida en el servidor:
+//   1. Supabase Auth confirma que el token es válido y vigente (GET /auth/v1/user).
+//   2. El correo de la cuenta está en ADMIN_EMAILS.
+//   3. La función is_superadmin() de la base del sitio responde true con ese token.
+// Si todo cuadra se crea una sesión propia del panel (la misma cookie que con
+// contraseña). El token de Supabase no se guarda.
+
+const RUTA_PANEL = '/admin/correo/';
+const RE_DESTINO = /^#\/[A-Za-z0-9_/-]{0,300}$/;
+const RE_JWT = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
+
+// 'ok' | 'vencido' | 'denegado'. Lanza un error si Supabase no responde.
+async function comprobarAdministrador(env, token) {
+  const base = String(env.SUPABASE_URL).replace(/\/+$/, '');
+  const cabeceras = { apikey: env.SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${token}` };
+
+  const ru = await fetch(`${base}/auth/v1/user`, { headers: cabeceras, signal: AbortSignal.timeout(8000) });
+  if (ru.status === 400 || ru.status === 401 || ru.status === 403) return 'vencido';
+  if (!ru.ok) throw new Error(`Supabase Auth respondió ${ru.status}`);
+  const usuario = await ru.json();
+
+  const permitidos = String(env.ADMIN_EMAILS || '')
+    .split(',')
+    .map((c) => c.trim().toLowerCase())
+    .filter(Boolean);
+  const correo = String((usuario && usuario.email) || '').toLowerCase();
+  if (!correo || !permitidos.includes(correo)) return 'denegado';
+
+  const rr = await fetch(`${base}/rest/v1/rpc/is_superadmin`, {
+    method: 'POST',
+    headers: { ...cabeceras, 'Content-Type': 'application/json' },
+    body: '{}',
+    signal: AbortSignal.timeout(8000),
+  });
+  if (rr.status === 401 || rr.status === 403) return 'vencido';
+  if (!rr.ok) throw new Error(`Supabase (is_superadmin) respondió ${rr.status}`);
+  return (await rr.json()) === true ? 'ok' : 'denegado';
+}
+
+export async function entrarConCuentaDelSitio(request, env, url) {
+  // El resultado vuelve como ?acceso=<código>; la pantalla de acceso lo explica.
+  const volver = (codigo) =>
+    new Response(null, { status: 303, headers: { Location: `${url.origin}${RUTA_PANEL}?acceso=${codigo}` } });
+
+  if (!env.SITIO_ORIGEN || !env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY || !env.ADMIN_EMAILS) {
+    return volver('sin-configurar');
+  }
+  if (request.headers.get('Origin') !== env.SITIO_ORIGEN) return error('Origen no permitido.', 403);
+  if (!(request.headers.get('Content-Type') || '').startsWith('application/x-www-form-urlencoded')) {
+    return error('Tipo de contenido no permitido.', 415);
+  }
+  if (demasiadoGrande(request, 16_000)) return error('La solicitud es demasiado grande.', 413);
+
+  const ip = request.headers.get('CF-Connecting-IP') || 'desconocida';
+  const t = ahora();
+  if (await minutosDeBloqueo(env, ip, t)) return volver('intentos');
+
+  const cuerpo = await request.text();
+  if (cuerpo.length > 16_000) return error('La solicitud es demasiado grande.', 413);
+  const datos = new URLSearchParams(cuerpo);
+  const token = datos.get('token') || '';
+  const destino = datos.get('destino') || '';
+
+  if (token.length > 8_000 || !RE_JWT.test(token)) {
+    await registrarFallo(env, ip, t);
+    return volver('vencido');
+  }
+
+  let resultado;
+  try {
+    resultado = await comprobarAdministrador(env, token);
+  } catch (e) {
+    console.error('No se pudo comprobar la cuenta en Supabase:', e && e.message);
+    return volver('error');
+  }
+  if (resultado !== 'ok') {
+    await registrarFallo(env, ip, t);
+    return volver(resultado);
+  }
+
+  const sesion = await crearSesion(env, ip, t);
+  return new Response(null, {
+    status: 303,
+    headers: {
+      Location: `${url.origin}${RUTA_PANEL}${RE_DESTINO.test(destino) ? destino : ''}`,
+      'Set-Cookie': cookieSesion(sesion.token, DURACION_SESION_S),
+    },
+  });
 }
 
 export async function cerrarSesion(request, env, sesion) {
