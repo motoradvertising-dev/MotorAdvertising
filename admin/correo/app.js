@@ -2,8 +2,25 @@
 // Nunca se inserta HTML de correos en esta página: el contenido pasa por
 // DOMPurify y se muestra dentro de un iframe con sandbox (sin scripts) y una CSP
 // propia que bloquea las imágenes remotas hasta que pulses «Cargar imágenes».
+//
+// Entra con la sesión de Google del sitio (supabase-js, la misma de
+// assets/js/auth.js) y habla con la función de Supabase `correo`, que comprueba
+// que seas el administrador y es la única que tiene la clave de Resend.
 (function () {
   'use strict';
+
+  // Dentro de un marco de otra página no se muestra nada (clickjacking).
+  if (window.top !== window.self) return;
+  document.documentElement.classList.add('mc-listo');
+
+  var SUPABASE_URL = 'https://seeaexvmdvmlbbezuosm.supabase.co';
+  var SUPABASE_KEY = 'sb_publishable_zxgQiR6EV3uWV_SCdlmz4w_A8XYtS9r'; // pública por diseño
+  var API = SUPABASE_URL + '/functions/v1/correo';
+  var sb = window.supabase && typeof window.supabase.createClient === 'function'
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+    })
+    : null;
 
   var NS = 'http://www.w3.org/2000/svg';
   var CARPETAS = [
@@ -26,8 +43,7 @@
     'blockquote{margin:0 0 0 6px;padding-left:10px;border-left:3px solid #ddd;color:#555}a{color:#0F394A}';
 
   var estado = {
-    csrf: null,
-    avisos: false,
+    bloqueado: false,
     bandejas: [],
     bandeja: null,
     carpeta: 'inbox',
@@ -90,35 +106,82 @@
     this.estado = estadoHttp;
   }
 
-  function irAlAcceso() {
-    location.replace('/admin/correo/?r=' + Date.now() + location.hash);
+  // Pantalla que reemplaza al panel cuando no hay sesión o la cuenta no es la del administrador.
+  var ACCESOS = {
+    'sin-sesion': {
+      titulo: 'Inicia sesión',
+      texto: 'Entra con la cuenta de Google de Motor Advertising. Después abre «Correo» desde el menú de tu perfil o vuelve a este enlace.',
+      login: true
+    },
+    vencida: {
+      titulo: 'Sesión vencida',
+      texto: 'Tu sesión del sitio terminó. Vuelve a iniciar sesión con la cuenta de Google de Motor Advertising.',
+      login: true
+    },
+    denegado: { titulo: 'Sin acceso', texto: 'Esta sección es solo para el administrador.' },
+    error: { titulo: 'Correo', texto: 'No se pudo abrir el correo.', reintentar: true }
+  };
+
+  function mostrarAcceso(tipo, mensaje) {
+    var a = ACCESOS[tipo] || ACCESOS.error;
+    estado.bloqueado = true;
+    document.body.classList.add('mc-bloqueado');
+    cerrarMenu();
+    $('accesoTitulo').textContent = a.titulo;
+    $('accesoTexto').textContent = mensaje || a.texto;
+    $('accesoLogin').hidden = !a.login;
+    $('accesoReintentar').hidden = !a.reintentar;
+    $('acceso').hidden = false;
+  }
+
+  function token() {
+    if (!sb) return Promise.resolve(null);
+    return sb.auth.getSession().then(
+      function (r) { return r && r.data && r.data.session ? r.data.session.access_token : null; },
+      function () { return null; }
+    );
   }
 
   function api(ruta, opciones) {
     opciones = opciones || {};
-    var init = { method: opciones.metodo || 'GET', credentials: 'same-origin', headers: {} };
-    if (init.method !== 'GET') {
-      init.headers['Content-Type'] = 'application/json';
-      init.headers['X-CSRF-Token'] = estado.csrf || '';
-      init.body = JSON.stringify(opciones.datos || {});
-    }
-    return fetch(ruta, init).then(
-      function (r) {
-        if (r.status === 401) {
-          irAlAcceso();
-          throw new ErrorPanel('Tu sesión terminó. Vuelve a entrar.', 401);
-        }
-        return r.json().catch(function () { return {}; }).then(function (d) {
-          if (!r.ok) throw new ErrorPanel(d.error || 'Error ' + r.status + '.', r.status);
-          return d;
-        });
-      },
-      function () { throw new ErrorPanel('Sin conexión. Revisa tu internet e inténtalo de nuevo.', 0); }
-    );
+    return token().then(function (t) {
+      if (!t) {
+        mostrarAcceso('sin-sesion');
+        throw new ErrorPanel('Inicia sesión para ver el correo.', 401);
+      }
+      var init = {
+        method: opciones.metodo || 'GET',
+        credentials: 'omit',
+        cache: 'no-store',
+        headers: { Authorization: 'Bearer ' + t, apikey: SUPABASE_KEY }
+      };
+      if (init.method !== 'GET') {
+        init.headers['Content-Type'] = 'application/json';
+        init.body = JSON.stringify(opciones.datos || {});
+      }
+      return fetch(API + ruta, init).then(
+        function (r) {
+          return r.json().catch(function () { return {}; }).then(function (d) {
+            if (r.status === 401) {
+              mostrarAcceso('vencida');
+              throw new ErrorPanel(d.error || 'Tu sesión terminó.', 401);
+            }
+            if (r.status === 403) {
+              mostrarAcceso('denegado', d.error);
+              throw new ErrorPanel(d.error || 'Sin acceso.', 403);
+            }
+            if (!r.ok) throw new ErrorPanel(d.error || 'Error ' + r.status + '.', r.status);
+            return d;
+          });
+        },
+        function () { throw new ErrorPanel('Sin conexión. Revisa tu internet e inténtalo de nuevo.', 0); }
+      );
+    });
   }
 
   var temporizadorToast = null;
   function toast(mensaje, esError) {
+    if (estado.bloqueado) return; // la pantalla de acceso ya lo explica
     var t = $('toast');
     t.textContent = mensaje;
     t.className = 'mc-toast' + (esError ? ' error' : '');
@@ -397,7 +460,7 @@
   }
 
   function recargarBandejas() {
-    return api('/api/bandejas').then(function (d) {
+    return api('/bandejas').then(function (d) {
       estado.bandejas = d.bandejas || [];
       if (estado.bandeja) estado.bandeja = buscarBandeja(estado.bandeja.id) || estado.bandejas[0] || null;
       pintarSelector();
@@ -433,7 +496,7 @@
       (estado.q ? '&q=' + enc(estado.q) : '') +
       (!reiniciar && ultimo ? '&despues=' + enc(ultimo.id) : '');
     $('btnMas').disabled = true;
-    api('/api/hilos?' + params).then(function (d) {
+    api('/hilos?' + params).then(function (d) {
       if (token !== estado.pedidoLista) return;
       estado.hilos = reiniciar ? d.hilos : estado.hilos.concat(d.hilos);
       estado.hayMas = !!d.hay_mas;
@@ -513,7 +576,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('.mc-item'), function (n) {
       n.classList.toggle('activo', n.getAttribute('data-id') === id);
     });
-    api('/api/hilo?bandeja=' + enc(estado.bandeja.id) + '&id=' + enc(id)).then(function (d) {
+    api('/hilo?bandeja=' + enc(estado.bandeja.id) + '&id=' + enc(id)).then(function (d) {
       if (token !== estado.pedidoHilo) return;
       estado.hilo = d.hilo;
       estado.correos = d.correos || [];
@@ -613,11 +676,11 @@
     if (c.attachments && c.attachments.length) {
       var adj = el('div', { class: 'mc-adjuntos' });
       c.attachments.forEach(function (a) {
-        adj.appendChild(el('a', {
+        adj.appendChild(el('button', {
+          type: 'button',
           class: 'mc-adjunto',
-          href: '/api/adjunto?correo=' + enc(c.id) + '&id=' + enc(a.id) + '&dir=' + (saliente ? 'outbound' : 'inbound'),
-          target: '_blank',
-          rel: 'noopener noreferrer'
+          title: 'Descargar ' + (a.filename || 'adjunto'),
+          onclick: function () { abrirAdjunto(c.id, a.id, saliente); }
         }, [icono('i-clip'), el('span', { text: a.filename || 'adjunto' }), el('small', { text: tamano(a.size) })]));
       });
       caja.appendChild(adj);
@@ -637,6 +700,28 @@
     return caja;
   }
 
+  // La pestaña se abre en el mismo clic (si no, el navegador la bloquea) y,
+  // cuando llega el enlace temporal de descarga de Resend, se carga en ella.
+  function abrirAdjunto(correoId, adjuntoId, saliente) {
+    var w = null;
+    try { w = window.open('', '_blank'); } catch (e) { w = null; }
+    if (w) {
+      try { w.opener = null; w.document.title = 'Descargando…'; } catch (e) { /* nada */ }
+    }
+    api('/adjunto?correo=' + enc(correoId) + '&id=' + enc(adjuntoId) + '&dir=' + (saliente ? 'outbound' : 'inbound'))
+      .then(function (d) {
+        if (!d || typeof d.url !== 'string' || !/^https:\/\//i.test(d.url)) {
+          throw new ErrorPanel('Enlace de descarga inválido.', 502);
+        }
+        if (w && !w.closed) w.location.replace(d.url);
+        else location.assign(d.url);
+      })
+      .catch(function (e) {
+        if (w && !w.closed) w.close();
+        toast(e.message, true);
+      });
+  }
+
   function volverALista() {
     if (estado.vinoDeLista && history.length > 1) {
       history.back();
@@ -649,7 +734,7 @@
     var id = estado.hiloId;
     datos.bandeja = estado.bandeja.id;
     datos.id = id;
-    return api('/api/hilo/estado', { metodo: 'POST', datos: datos }).then(function () {
+    return api('/hilo/estado', { metodo: 'POST', datos: datos }).then(function () {
       if (mensajeOk) toast(mensajeOk);
       // Si cambió de carpeta, ya no pertenece a la lista que se estaba viendo.
       if (datos.carpeta) estado.hilos = estado.hilos.filter(function (h) { return h.id !== id; });
@@ -738,7 +823,7 @@
     var boton = $('btnEnviar');
     boton.disabled = true;
     boton.lastChild.textContent = 'Enviando…';
-    api('/api/enviar', { metodo: 'POST', datos: datos }).then(function () {
+    api('/enviar', { metodo: 'POST', datos: datos }).then(function () {
       toast('Enviado.');
       cerrarRedaccion(true);
       cargarUso();
@@ -758,7 +843,7 @@
   // ---------------------------------------------------------------------- uso
 
   function cargarUso() {
-    return api('/api/uso').then(pintarUso).catch(function () {
+    return api('/uso').then(pintarUso).catch(function () {
       pintarUso({ fuente: 'ninguna', usados: null });
     });
   }
@@ -811,25 +896,39 @@
   }
 
   function cargarAjustes() {
-    $('estadoAvisos').textContent = estado.avisos
-      ? 'Activados: cada correo nuevo genera un aviso corto a tu Gmail (remitente, asunto y enlace). Cada aviso cuenta para el límite diario. Se desactivan con la variable NOTIFY_ENABLED del Worker.'
-      : 'Desactivados. Se activan con la variable NOTIFY_ENABLED del Worker.';
     if (estado.uso) $('detalleUso').textContent = detalleUso(estado.uso);
-    api('/api/firma').then(function (d) {
+    var chk = $('chkAvisos');
+    chk.disabled = true;
+    api('/ajustes').then(function (d) {
       var f = d.firma || {};
       $('fNombre').value = f.nombre || '';
       $('fCargo').value = f.cargo || '';
       $('fWeb').value = f.web || '';
       $('fWhatsapp').value = f.whatsapp || '';
       previaFirma();
+      chk.checked = d.avisos !== false;
+      chk.disabled = false;
     }).catch(function (e) { toast(e.message, true); });
+  }
+
+  function cambiarAvisos() {
+    var chk = $('chkAvisos');
+    var activos = chk.checked;
+    chk.disabled = true;
+    api('/avisos', { metodo: 'POST', datos: { activos: activos } }).then(function (d) {
+      chk.checked = !!d.avisos;
+      toast(d.avisos ? 'Avisos a Gmail activados.' : 'Avisos a Gmail desactivados.');
+    }).catch(function (e) {
+      chk.checked = !activos;
+      toast(e.message, true);
+    }).finally(function () { chk.disabled = false; });
   }
 
   function guardarFirma(ev) {
     ev.preventDefault();
     var boton = $('btnGuardarFirma');
     boton.disabled = true;
-    api('/api/firma', {
+    api('/firma', {
       metodo: 'POST',
       datos: { nombre: $('fNombre').value, cargo: $('fCargo').value, web: $('fWeb').value, whatsapp: $('fWhatsapp').value }
     }).then(function (d) {
@@ -850,11 +949,18 @@
     $('selBandeja').addEventListener('change', function () {
       location.hash = '#/b/' + enc(this.value) + '/inbox';
     });
+    // Cierra la sesión del sitio (la misma de Google con la que se entra aquí).
+    // Si Supabase no responde, igual se borra la sesión guardada en este navegador.
     $('btnSalir').addEventListener('click', function () {
-      api('/api/salir', { metodo: 'POST' }).catch(function () {}).then(function () {
-        location.replace('/admin/correo/?r=' + Date.now());
-      });
+      this.disabled = true;
+      var borrarLocal = function () {
+        try { localStorage.removeItem('sb-seeaexvmdvmlbbezuosm-auth-token'); } catch (e) { /* nada */ }
+      };
+      sb.auth.signOut().then(function (r) { if (r && r.error) borrarLocal(); }, borrarLocal)
+        .then(function () { location.replace('/'); });
     });
+    $('accesoReintentar').addEventListener('click', function () { location.reload(); });
+    $('chkAvisos').addEventListener('change', cambiarAvisos);
     $('formBuscar').addEventListener('submit', function (ev) {
       ev.preventDefault();
       estado.q = $('q').value.trim();
@@ -887,7 +993,7 @@
       }
     });
     document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState !== 'visible' || !estado.bandeja) return;
+      if (document.visibilityState !== 'visible' || !estado.bandeja || estado.bloqueado) return;
       cargarUso();
       recargarBandejas();
       if (estado.vista === 'lista') cargarLista(true);
@@ -897,19 +1003,23 @@
   function iniciar() {
     if (location.search) history.replaceState(null, '', '/admin/correo/' + location.hash);
     enlazar();
+    if (!sb) {
+      mostrarAcceso('error', 'No se pudo cargar el inicio de sesión. Recarga la página.');
+      return;
+    }
+    // Si se cierra la sesión en otra pestaña del sitio, el correo deja de verse aquí.
+    sb.auth.onAuthStateChange(function (evento) {
+      if (evento === 'SIGNED_OUT') {
+        $('mensajes').replaceChildren();
+        $('hilos').replaceChildren();
+        mostrarAcceso('sin-sesion');
+      }
+    });
     if (!window.DOMPurify) {
       toast('No se pudo cargar el limpiador de HTML; los correos se mostrarán como texto.', true);
     }
-    api('/api/sesion').then(function (s) {
-      if (!s.autenticado) {
-        irAlAcceso();
-        throw new ErrorPanel('Tu sesión terminó. Vuelve a entrar.', 401);
-      }
-      estado.csrf = s.csrf;
-      estado.avisos = !!s.avisos;
+    api('/bandejas').then(function (d) {
       cargarUso();
-      return api('/api/bandejas');
-    }).then(function (d) {
       estado.bandejas = d.bandejas || [];
       pintarSelector();
       if (!estado.bandejas.length) {
@@ -928,7 +1038,7 @@
         aplicarRuta();
       }
     }).catch(function (e) {
-      if (e.estado === 401) return;
+      if (e.estado === 401 || e.estado === 403) return;
       pintarEstadoLista(e.message, true);
       $('estadoLista').querySelector('button').onclick = function () { location.reload(); };
     });

@@ -1,7 +1,0 @@
-# Variables SOLO para desarrollo local (npm run dev). Copia este archivo como .dev.vars
-# (.dev.vars está en .gitignore). En producción se usan secretos: npx wrangler secret put NOMBRE
-RESEND_API_KEY=re_prueba_local
-RESEND_WEBHOOK_SECRET=whsec_cambia_esto_por_un_valor_base64
-ADMIN_PASSWORD_HASH=pbkdf2_sha256$30000$...$...
-# Opcional: apunta el SDK a un simulador local en vez de la API real de Resend.
-RESEND_BASE_URL=http://127.0.0.1:8799

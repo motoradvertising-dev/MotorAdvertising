@@ -2,32 +2,32 @@
 
 Lista para comprobar en producción que todo funciona. Marca cada punto.
 
-Cada correo enviado o recibido gasta 1 del cupo de 100 diarios, y cada destinatario cuenta aparte. Esta lista completa gasta unos 25. Hazla en un día tranquilo, o desactiva los avisos (`NOTIFY_ENABLED`) mientras pruebas.
+Cada correo enviado o recibido gasta 1 del cupo de 100 diarios, y cada destinatario cuenta aparte. Esta lista completa gasta unos 25. Hazla en un día tranquilo, o apaga los avisos (Firma y ajustes → Avisos a Gmail) mientras pruebas.
 
-Cambia `<panel>` por `https://motor-correo.motoradvertisingservice.workers.dev`.
+En los comandos, `<fn>` es `https://seeaexvmdvmlbbezuosm.supabase.co/functions/v1`.
 
-## A. DNS y Resend
+## A. DNS, Resend y Supabase
 
 - [ ] `Resolve-DnsName motoradvertising.co -Type MX -Server 1.1.1.1` muestra `receive-sae1.forge.rmta.net`, prioridad 10.
-- [ ] `Resolve-DnsName motoradvertising.co -Type MX -Server 8.8.8.8` muestra lo mismo (propagación).
 - [ ] En Resend → Domains, la recepción de motoradvertising.co aparece como verificada.
 - [ ] En Resend → Inboxes existe `comercial@motoradvertising.co`.
+- [ ] En Supabase → Table Editor existe la tabla `correo_ajustes` (se crea con `supabase/setup-correo.sql`).
+- [ ] En Supabase → Edge Functions aparecen `correo` y `correo-webhook`.
+- [ ] En Supabase → Edge Functions → Secrets existen `RESEND_API_KEY` y `RESEND_WEBHOOK_SECRET`.
+- [ ] En Resend → Webhooks, la URL es `https://seeaexvmdvmlbbezuosm.supabase.co/functions/v1/correo-webhook` con el evento `inbox.email.received`.
 
 ## B. Entrar con la cuenta de Google y bloquear a los demás
 
 - [ ] Con tu sesión de Google de Motor en el sitio: icono de perfil → aparece **Correo** debajo de «Ver planes». Al tocarlo se abre el panel sin pedir contraseña.
 - [ ] `https://motoradvertising.co/admin/correo/` también abre el panel directo.
-- [ ] Desde el panel, «atrás» vuelve a la página del sitio y no reabre el correo solo.
-- [ ] Con una cuenta de cliente (otra cuenta de Google): el menú **no** muestra «Correo», y `https://motoradvertising.co/admin/correo/` dice «Esta sección es solo para el administrador».
-- [ ] En una ventana de incógnito, `<panel>/admin/correo/` muestra «Entrar con mi cuenta» y ningún correo.
-- [ ] En incógnito, `<panel>/api/bandejas` responde `{"error":"Sesión requerida."}`.
-- [ ] En incógnito, `<panel>/api/hilos?bandeja=x&carpeta=inbox` también responde `Sesión requerida.`.
-- [ ] En las herramientas del navegador (Application → Cookies del panel), la cookie `__Host-mc_sesion` aparece con HttpOnly ✓, Secure ✓ y SameSite Strict.
-- [ ] El enlace de un aviso abierto en el celular con la sesión del sitio iniciada abre ese hilo directamente.
-- [ ] «Cerrar sesión» en el panel vuelve a la pantalla de acceso. Al recargar o tocar «atrás» no se ven correos.
-- [ ] `curl.exe -I <panel>/admin/correo/` muestra `x-robots-tag: noindex, nofollow, noarchive` y `content-security-policy`.
-- [ ] Solo si configuraste la contraseña de respaldo: «Usar contraseña de respaldo» con una contraseña incorrecta dice «Contraseña incorrecta.». Al 6.º fallo seguido dice «Demasiados intentos…» y no deja entrar.
-  - Para desbloquear antes: `npx wrangler d1 execute motor-correo --remote --command "DELETE FROM intentos_login"`
+- [ ] «Volver a Gestión» (en el menú del panel) lleva a Gestión.
+- [ ] Con una cuenta de cliente (otra cuenta de Google): el menú **no** muestra «Correo», y `https://motoradvertising.co/admin/correo/` dice «Esta sección es solo para el administrador», sin ningún correo.
+- [ ] En una ventana de incógnito, `https://motoradvertising.co/admin/correo/` dice «Inicia sesión» y no muestra ningún correo.
+- [ ] `curl.exe -i <fn>/correo/bandejas` responde **401** (sin sesión).
+- [ ] `curl.exe -i <fn>/correo-webhook` responde **405** (solo acepta POST firmados de Resend).
+- [ ] El enlace de un aviso, abierto en el celular con la sesión del sitio iniciada, abre ese hilo directamente.
+- [ ] Con el panel abierto en una pestaña, «Cerrar sesión» en otra pestaña del sitio: el panel deja de mostrar el correo y pide iniciar sesión.
+- [ ] «Cerrar sesión» en el panel lleva al inicio del sitio. Al volver a `/admin/correo/` pide iniciar sesión.
 
 ## C. Recibir
 
@@ -36,7 +36,7 @@ Cambia `<panel>` por `https://motor-correo.motoradvertisingservice.workers.dev`.
   - [ ] Llega el aviso a motoradvertisingservice@gmail.com con remitente, asunto y botón «Abrir en el panel», **sin** el texto del correo.
   - [ ] El botón del aviso abre ese hilo en el panel.
   - [ ] Al abrirlo, deja de estar en negrita.
-  - [ ] **El adjunto se descarga.** Esta es la parte que Resend no documenta: si falla, avísame con el mensaje que sale.
+  - [ ] **El adjunto se descarga** (se abre en una pestaña nueva). Esta es la parte que Resend no documenta: si falla, avísame con el mensaje que sale.
 - [ ] Desde **Outlook/Hotmail**, envía «Prueba 2». Llega igual.
 - [ ] Un correo con imágenes (un boletín o una firma con logo) muestra «Imágenes remotas bloqueadas». Al pulsar «Cargar imágenes» aparecen.
 - [ ] En Resend → Webhooks → tu webhook, los eventos aparecen con estado 200.
@@ -65,7 +65,7 @@ Cambia `<panel>` por `https://motor-correo.motoradvertisingservice.workers.dev`.
 
 - [ ] Firma y ajustes: guarda nombre, cargo y WhatsApp. La vista previa y el siguiente correo los muestran.
 - [ ] La pastilla «Hoy X/100» coincide con <https://resend.com/settings/usage>, y al tocarla muestra enviados, recibidos y la hora de reinicio (7:00 p. m.).
-- [ ] Con `NOTIFY_ENABLED` en `"false"` y `npx wrangler deploy`, un correo nuevo ya no genera aviso. Vuelve a `"true"` si quieres los avisos.
+- [ ] Apaga **Avisos a Gmail** y envíate un correo a comercial@: llega al panel pero **no** llega aviso a Gmail. Vuelve a encenderlos.
 
 ## G. Celular
 

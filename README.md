@@ -45,9 +45,14 @@ Sitio web oficial de **Motor Advertising**, agencia de crecimiento digital (perf
 │   ├── creacion-de-cuenta/ # Onboarding de clientes de pauta
 │   ├── propuesta*/         # Propuestas comerciales por cliente (noindex)
 │   └── reporte*/           # Reportes de clientes (noindex)
+├── admin/correo/           # ✉️ Panel de correo de comercial@ (solo superadmin, noindex)
 ├── supabase/
-│   ├── config.toml         # verify_jwt=false para contact-form
-│   └── functions/contact-form/index.ts   # Edge Function de formularios
+│   ├── config.toml         # verify_jwt por función
+│   ├── setup-*.sql         # Tablas y permisos (se ejecutan una vez en el SQL Editor)
+│   └── functions/
+│       ├── contact-form/   # Edge Function de formularios
+│       ├── correo/         # API del panel de correo (+ README.md y PRUEBAS.md)
+│       └── correo-webhook/ # Aviso a Gmail cuando llega un correo
 ├── DEPLOY.md               # Guía completa de despliegue (DNS, GH Pages, Supabase, Resend)
 └── REFACTOR.md             # Auditoría del sitio + plan de refactor por fases
 ```
@@ -57,7 +62,7 @@ Sitio web oficial de **Motor Advertising**, agencia de crecimiento digital (perf
 ### Navegación
 - Nav compartido (copiado por página — unificación pendiente, ver REFACTOR.md F5) con botón **Planes** e **icono de perfil**.
 - El icono de perfil muestra: *Iniciar sesión / Crear cuenta* (sin sesión) o *nombre, email, Ver planes, Cerrar sesión* (con sesión).
-- El superadmin ve además **Correo** debajo de *Ver planes*. Abre el panel de correo de comercial@ (`_correo/`, Cloudflare Worker) con la misma sesión de Google, mediante `MotorAuth.abrirCorreo()` en `assets/js/auth.js`. `/admin/correo/` hace lo mismo desde un enlace, por ejemplo el del aviso de correo nuevo. Ver `_correo/README.md`.
+- El superadmin ve además **Correo** debajo de *Ver planes*: lleva a `/admin/correo/`, el panel de correo de comercial@ (Resend Inboxes), que usa la misma sesión de Google. Su servidor son las Edge Functions `correo` y `correo-webhook`. Ver [supabase/functions/correo/README.md](supabase/functions/correo/README.md).
 - i18n ES/EN con `data-i18n` + diccionario en `script.js`; idioma persistido en `localStorage` (`motor_lang`).
 
 ### Planes (`/paginas/planes/`)

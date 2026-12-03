@@ -1,13 +1,13 @@
-// Webhook de Resend (POST /webhooks/resend).
+// Webhook de Resend (función correo-webhook).
 // Verifica la firma con RESEND_WEBHOOK_SECRET y rechaza lo que no venga firmado.
 // Con el evento inbox.email.received envía un aviso corto a Gmail (remitente,
 // asunto y enlace al hilo, sin el contenido del correo).
 
+import { avisosActivos } from './api.js';
 import { demasiadoGrande, error, escaparHtml, json } from './http.js';
 import { clienteResend, usoDiario } from './resend.js';
 
 const MAX_CUERPO = 512_000;
-const RETENCION_S = 14 * 24 * 3600;
 
 function direccionDe(texto) {
   const m = String(texto || '').match(/<([^>]+)>/);
@@ -19,13 +19,18 @@ function recortar(texto, max) {
   return t.length > max ? t.slice(0, max - 1) + '…' : t;
 }
 
-async function enviarAviso(evento, env, origen, svixId) {
-  if (env.NOTIFY_ENABLED !== 'true') return 'desactivado';
-  if (!env.NOTIFY_TO || !env.NOTIFY_FROM) return 'sin-configurar';
+async function enviarAviso(evento, { config, resend, almacen }, svixId) {
+  // Se desactivan desde el panel (Firma y ajustes). Si la tabla no responde, se avisa igual.
+  let activos = true;
+  try {
+    if (almacen) activos = await avisosActivos(almacen);
+  } catch (e) {
+    console.warn('No se pudo leer el ajuste de avisos; se envía el aviso.', e && e.message);
+  }
+  if (!activos) return 'desactivado';
+  if (!config.avisoPara || !config.avisoDe) return 'sin-configurar';
 
   const datos = evento.data || {};
-  const resend = clienteResend(env);
-
   let correo = datos.email;
   if (!correo && datos.inbox_id && datos.thread_id && datos.email_id) {
     const r = await resend.inboxes.threads.emails.get({
@@ -39,21 +44,20 @@ async function enviarAviso(evento, env, origen, svixId) {
   const asunto = recortar((correo && correo.subject) || (datos.thread && datos.thread.subject), 150) || '(sin asunto)';
 
   // Evita bucles: nunca avisar de un correo enviado por la propia dirección de avisos.
-  if (direccionDe(remitente) === direccionDe(env.NOTIFY_FROM)) return 'bucle-evitado';
+  if (direccionDe(remitente) === direccionDe(config.avisoDe)) return 'bucle-evitado';
 
   // Deja margen en el cupo diario para poder responder.
-  const reserva = Number.parseInt(env.NOTIFY_RESERVE || '10', 10) || 0;
-  const uso = await usoDiario(env, resend);
-  if (uso.usados != null && uso.limite != null && uso.usados >= uso.limite - reserva) {
+  const uso = await usoDiario(config, resend, almacen);
+  if (uso.usados != null && uso.limite != null && uso.usados >= uso.limite - config.avisoReserva) {
     console.warn('Aviso omitido para cuidar el cupo diario', uso.usados, uso.limite);
     return 'omitido-por-cupo';
   }
 
-  const enlace = `${origen}/admin/correo/#/b/${encodeURIComponent(datos.inbox_id || '')}/h/${encodeURIComponent(datos.thread_id || '')}`;
+  const enlace = `${config.panelUrl}/admin/correo/#/b/${encodeURIComponent(datos.inbox_id || '')}/h/${encodeURIComponent(datos.thread_id || '')}`;
   const { error: err } = await resend.emails.send(
     {
-      from: env.NOTIFY_FROM,
-      to: [env.NOTIFY_TO],
+      from: config.avisoDe,
+      to: [config.avisoPara],
       subject: recortar(`Correo nuevo: ${asunto}`, 160),
       text: `Llegó un correo nuevo a la bandeja de Motor Advertising.\n\nDe: ${remitente}\nAsunto: ${asunto}\n\nÁbrelo en el panel: ${enlace}\n`,
       html:
@@ -64,6 +68,7 @@ async function enviarAviso(evento, env, origen, svixId) {
         `<p style="margin:0"><a href="${escaparHtml(enlace)}" style="display:inline-block;padding:10px 18px;background:#0F394A;color:#ffffff;text-decoration:none;border-radius:4px">Abrir en el panel</a></p>` +
         '</div>',
     },
+    // Si Resend repite el evento, la misma clave evita un aviso duplicado.
     { idempotencyKey: `aviso-${svixId}`.slice(0, 256) },
   );
   if (err) {
@@ -74,9 +79,10 @@ async function enviarAviso(evento, env, origen, svixId) {
   return 'enviado';
 }
 
-export async function manejarWebhook(request, env, url) {
+// `almacen` (opcional): ajustes leídos con la clave de servicio.
+export async function manejarWebhook(request, { config, Resend, almacen }) {
   if (request.method !== 'POST') return error('Método no permitido.', 405, { Allow: 'POST' });
-  if (!env.RESEND_WEBHOOK_SECRET) return error('Webhook sin configurar.', 503);
+  if (!config.webhookSecret) return error('Webhook sin configurar.', 503);
 
   const svixId = request.headers.get('svix-id');
   const svixTimestamp = request.headers.get('svix-timestamp');
@@ -87,26 +93,24 @@ export async function manejarWebhook(request, env, url) {
   const cuerpo = await request.text();
   if (cuerpo.length > MAX_CUERPO) return error('Cuerpo demasiado grande.', 413);
 
+  const resend = clienteResend(config, Resend);
   let evento;
   try {
     // Verificación oficial del SDK (Standard Webhooks / Svix): firma HMAC del
     // cuerpo exacto + marca de tiempo con tolerancia de 5 minutos.
-    evento = clienteResend(env).webhooks.verify({
+    evento = resend.webhooks.verify({
       payload: cuerpo,
       headers: { id: svixId, timestamp: svixTimestamp, signature: svixSignature },
-      webhookSecret: env.RESEND_WEBHOOK_SECRET,
+      webhookSecret: config.webhookSecret,
     });
   } catch {
     return error('Firma inválida.', 401);
   }
 
-  const ya = await env.DB.prepare('SELECT 1 FROM webhooks_procesados WHERE id = ?').bind(svixId).first();
-  if (ya) return json({ ok: true, repetido: true });
-
   let resultado = 'ignorado';
   if (evento && evento.type === 'inbox.email.received') {
     try {
-      resultado = await enviarAviso(evento, env, env.PANEL_URL || url.origin, svixId);
+      resultado = await enviarAviso(evento, { config, resend, almacen }, svixId);
     } catch (e) {
       console.error(e.message);
       // 500 => Resend reintenta; la clave de idempotencia evita avisos duplicados.
@@ -114,11 +118,5 @@ export async function manejarWebhook(request, env, url) {
       resultado = 'fallido';
     }
   }
-
-  const t = Math.floor(Date.now() / 1000);
-  await env.DB.batch([
-    env.DB.prepare('INSERT OR IGNORE INTO webhooks_procesados (id, ts) VALUES (?, ?)').bind(svixId, t),
-    env.DB.prepare('DELETE FROM webhooks_procesados WHERE ts < ?').bind(t - RETENCION_S),
-  ]);
   return json({ ok: true, resultado });
 }

@@ -15,3 +15,13 @@ verify_jwt = true
 # El generador de propuestas tambien exige sesion valida y re-verifica superadmin.
 [functions.generate-proposal]
 verify_jwt = true
+
+# API del panel de correo (comercial@): exige sesion valida y la funcion
+# re-verifica correo autorizado + superadmin.
+[functions.correo]
+verify_jwt = true
+
+# Webhook de Resend: lo llama Resend sin sesion, asi que NO exige JWT. Lo
+# protege la firma (RESEND_WEBHOOK_SECRET); rechaza todo lo que no venga firmado.
+[functions.correo-webhook]
+verify_jwt = false

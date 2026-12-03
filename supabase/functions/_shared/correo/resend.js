@@ -1,17 +1,18 @@
-// Cliente del SDK oficial de Resend y contador de uso diario.
+// Cliente del SDK oficial de Resend, errores en español y contador de uso diario.
 
-import { Resend } from 'resend';
 import { error } from './http.js';
 
-export function clienteResend(env) {
-  if (!env.RESEND_API_KEY) {
-    const e = new Error('Falta la clave de API de Resend (RESEND_API_KEY).');
+// `Resend` es la clase del SDK: la función la importa (npm:resend) y la pasa
+// aquí, así este archivo también se puede probar con Node.
+export function clienteResend(config, Resend) {
+  if (!config.resendKey) {
+    const e = new Error('Falta la clave de API de Resend (RESEND_API_KEY en los secretos de Supabase).');
     e.estado = 503;
     throw e;
   }
-  // RESEND_BASE_URL solo se usa en pruebas locales (.dev.vars) para apuntar a un simulador.
-  const opciones = env.RESEND_BASE_URL ? { baseUrl: env.RESEND_BASE_URL } : {};
-  return new Resend(env.RESEND_API_KEY, opciones);
+  // RESEND_BASE_URL solo se usa en pruebas locales para apuntar a un simulador.
+  const opciones = config.resendBaseUrl ? { baseUrl: config.resendBaseUrl } : {};
+  return new Resend(config.resendKey, opciones);
 }
 
 // Convierte un error del SDK en una respuesta clara en español.
@@ -58,21 +59,16 @@ function proximaMedianocheUtc() {
 // Respaldo: Resend informa en la cabecera x-resend-daily-quota cuántos correos
 // se han enviado hoy (solo en el plan gratuito y solo envíos). Se guarda la
 // última lectura por si el endpoint de uso no responde.
-export async function guardarCabeceraCuota(env, cabeceras) {
+export async function guardarCabeceraCuota(almacen, cabeceras) {
   const valor = cabeceras && cabeceras['x-resend-daily-quota'];
   const usados = Number.parseInt(valor, 10);
-  if (!Number.isFinite(usados)) return;
-  await env.DB.prepare(
-    'INSERT INTO ajustes (clave, valor, actualizado) VALUES (?, ?, ?) ' +
-      'ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor, actualizado = excluded.actualizado',
-  )
-    .bind('cuota_cabecera', JSON.stringify({ dia: hoyUtc(), usados }), Math.floor(Date.now() / 1000))
-    .run();
+  if (!almacen || !Number.isFinite(usados)) return;
+  await almacen.guardar('cuota_cabecera', { dia: hoyUtc(), usados });
 }
 
 // Uso del día frente al límite. Fuente principal: resend.usage.get() (GET /usage).
-export async function usoDiario(env, resend) {
-  const limitePorDefecto = Number.parseInt(env.DAILY_LIMIT || '100', 10) || 100;
+export async function usoDiario(config, resend, almacen) {
+  const limitePorDefecto = config.limiteDiario;
   let detalle = null;
   try {
     const { data, error: err } = await resend.usage.get();
@@ -93,19 +89,21 @@ export async function usoDiario(env, resend) {
   }
   console.warn('No se pudo leer el uso de Resend:', detalle);
 
-  const fila = await env.DB.prepare('SELECT valor FROM ajustes WHERE clave = ?').bind('cuota_cabecera').first();
-  if (fila) {
-    const v = JSON.parse(fila.valor);
-    if (v.dia === hoyUtc()) {
-      return {
-        fuente: 'cabecera',
-        usados: v.usados,
-        limite: limitePorDefecto,
-        enviados: v.usados,
-        recibidos: null,
-        reinicia: proximaMedianocheUtc(),
-      };
-    }
+  let v = null;
+  try {
+    v = almacen ? await almacen.leer('cuota_cabecera') : null;
+  } catch {
+    v = null;
+  }
+  if (v && v.dia === hoyUtc() && Number.isFinite(v.usados)) {
+    return {
+      fuente: 'cabecera',
+      usados: v.usados,
+      limite: limitePorDefecto,
+      enviados: v.usados,
+      recibidos: null,
+      reinicia: proximaMedianocheUtc(),
+    };
   }
   return { fuente: 'ninguna', usados: null, limite: limitePorDefecto, reinicia: proximaMedianocheUtc() };
 }
