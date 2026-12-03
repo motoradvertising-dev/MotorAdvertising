@@ -180,7 +180,7 @@
                                 '<select id="gp-moneda" aria-label="Moneda"><option value="COP">COP</option><option value="USD">USD</option></select></div></div>' +
                             '<div class="gp-f gp-wide"><label for="gp-precios">Precios y forma de pago <b>*</b></label>' +
                                 '<textarea id="gp-precios" maxlength="6000" placeholder="Ej. Web $2.000.000 pago único al iniciar · Fee mensual $600.000 · Pauta mínima $500.000 (la paga el cliente a Meta) · Perfil de Google opcional +$500.000"></textarea>' +
-                                '<p class="gp-hint">Pon cada precio con su moneda y si es único o mensual, el anticipo o la forma de pago, y qué paga el cliente a terceros (pauta, dominio, hosting).</p></div>' +
+                                '<p class="gp-hint">Pon cada precio con su moneda y si es único o mensual, el anticipo o la forma de pago, y qué paga el cliente a terceros (pauta, dominio, hosting). Toda la propuesta sale en la moneda elegida arriba: lo que escribas en la otra se convierte con la TRM. Puedes nombrar un plan de la página (p. ej. «Marketing Inicial»): la IA toma su precio y su presupuesto de /paginas/planes.</p></div>' +
                             '<div class="gp-f gp-wide"><label for="gp-apuntes">Tus apuntes <b>*</b></label>' +
                                 '<textarea id="gp-apuntes" class="tall" maxlength="24000" placeholder="Pega aquí tus notas tal cual: qué se ofrece, alcance de cada parte, entregas, condiciones, lo que NO se debe decir, referentes que le gustan al cliente…"></textarea>' +
                                 '<p class="gp-hint">Mientras más concreto el alcance (qué incluye y qué no, tiempos, garantía, requerimientos), más exacta la propuesta. Si mencionas a otro cliente (p. ej. «como la de Flaminio»), la IA toma esa propuesta de referencia.</p></div>' +
@@ -197,7 +197,7 @@
                                     '<div class="gp-f"><label for="gp-contacto">Persona de contacto</label><input type="text" id="gp-contacto" maxlength="120" placeholder="Nombre y cargo"></div>' +
                                     '<div class="gp-f"><label for="gp-fecha">Fecha de emisión</label><input type="date" id="gp-fecha"></div>' +
                                     '<div class="gp-f"><label for="gp-vigencia">Vigencia</label><input type="text" id="gp-vigencia" maxlength="60" value="dos (2) semanas"></div>' +
-                                    '<div class="gp-f"><label for="gp-trm">TRM de referencia (si hay USD)</label><input type="text" id="gp-trm" maxlength="20" placeholder="Ej. $3.167,98"></div>' +
+                                    '<div class="gp-f"><label for="gp-trm">TRM (opcional)</label><input type="text" id="gp-trm" maxlength="20" placeholder="Vacía = TRM oficial del día"></div>' +
                                     '<div class="gp-f gp-wide"><label for="gp-tono">Tono o enfoque del titular</label><input type="text" id="gp-tono" maxlength="600" placeholder="Ej. directo y comercial; titular tipo «Una web que vende»"></div>' +
                                     '<div class="gp-f gp-wide"><label for="gp-slug">Enlace (se genera solo)</label><input type="text" id="gp-slug" maxlength="60" placeholder="renueva" autocomplete="off">' +
                                         '<p class="gp-hint">Solo letras minúsculas, números y guiones. Queda en <code>/paginas/propuesta/?p=…</code></p></div>' +

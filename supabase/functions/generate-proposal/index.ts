@@ -16,6 +16,10 @@
  *   modo 'crear':    { cliente, slug?, tipo, idioma, precios, apuntes,
  *                      referencias: [slug…], datos: { marca, nit, sector, ciudad,
  *                      web, contacto, moneda, trm, fecha, vigencia, tono } }
+ *                    Además se le pasan al modelo los planes de /paginas/planes
+ *                    (leídos en cada llamada), la TRM (la del formulario o la
+ *                    oficial de datos.gov.co) y las conversiones a la moneda
+ *                    principal ya calculadas. La propuesta guarda `moneda`.
  *   modo 'corregir': { propuesta_id, instruccion }
  *
  * Seguridad:
@@ -55,6 +59,7 @@ const ALLOWED_ORIGINS = new Set<string>([
   "http://127.0.0.1:8080",
 ]);
 const TIPOS = new Set(["web", "marketing", "automatizacion", "comercial", "mixta", "otro"]);
+const MONEDAS = new Set(["COP", "USD"]);
 const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const MAX_REFS = 4;
 const MAX_REF_CHARS = 9000;
@@ -162,6 +167,163 @@ async function textoDeReferencia(c: Catalogo): Promise<string> {
   const html = await res.text();
   if (/http-equiv\s*=\s*["']refresh["']/i.test(html)) return "";
   return `PROPUESTA (texto de la página) · ${c.titulo}\n` + htmlATexto(html).slice(0, MAX_REF_CHARS);
+}
+
+/* ── Moneda: TRM, conversiones y planes de la página ───────────────────── */
+// La moneda principal del formulario manda. Las conversiones se calculan aquí (no
+// se le deja la aritmética al modelo) y los planes se leen de /paginas/planes en
+// cada generación, así que un cambio de precios en la página llega solo.
+
+// "3.167,98" | "$3.167,98" | "3167.98" | "1,500" | "1.500" | "189,40" | "1,5" → número
+export function aNumero(s: string): number {
+  const t = s.replace(/[^\d.,]/g, "");
+  if (!t) return NaN;
+  if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(t)) return Number(t.replace(/,/g, ""));                    // 1,500 · 1,500.50
+  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) return Number(t.replace(/\./g, "").replace(",", "."));  // 1.500 · 3.167,98
+  if (/^\d+,\d{1,2}$/.test(t)) return Number(t.replace(",", "."));                                   // 189,40 · 1,5
+  return Number(t.replace(/,/g, ""));
+}
+
+function miles(n: number, sep: string): string {
+  return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, sep);
+}
+// Pesos redondeados al millar: 2081022 → "$2.081.000"
+export function fmtCOP(n: number): string {
+  return "$" + miles(Math.round(n / 1000) * 1000, ".");
+}
+// Dólares enteros: 576.6 → "$577 USD" (español) · "$577" (inglés)
+export function fmtUSD(n: number, idioma: "es" | "en"): string {
+  return idioma === "en" ? "$" + miles(n, ",") : "$" + miles(n, ".") + " USD";
+}
+export function fmtTRM(n: number): string {
+  const [e, d] = n.toFixed(2).split(".");
+  return "$" + miles(Number(e), ".") + "," + d;
+}
+
+// TRM oficial vigente (Superintendencia Financiera, publicada en datos.gov.co).
+async function trmOficial(): Promise<{ valor: number; fecha: string } | null> {
+  const res = await fetchConTimeout("https://www.datos.gov.co/resource/32sa-8pi3.json?$limit=1&$order=vigenciadesde%20DESC", 6_000);
+  if (!res || !res.ok) return null;
+  try {
+    const j = await res.json();
+    const valor = Number(j?.[0]?.valor);
+    const fecha = String(j?.[0]?.vigenciadesde ?? "").slice(0, 10);
+    return valor > 1000 && valor < 20000 ? { valor, fecha } : null;
+  } catch {
+    return null;
+  }
+}
+
+type Monto = { texto: string; valor: number };
+
+// Montos en pesos escritos a la colombiana: «2millones», «1,5 millones», «2M», «800 mil», «$2.000.000», «500000 COP».
+export function montosCOP(texto: string): Monto[] {
+  const out: Monto[] = [];
+  const add = (t: string, v: number) => {
+    if (isFinite(v) && v >= 50_000 && !out.some((m) => m.valor === v)) out.push({ texto: t.trim(), valor: v });
+  };
+  const fin = "(?![a-záéíóúñ])";
+  for (const m of texto.matchAll(new RegExp(`(\\d+(?:[.,]\\d+)?)\\s*(?:millones|millón|millon|mill\\.?)${fin}`, "gi"))) add(m[0], aNumero(m[1]) * 1e6);
+  for (const m of texto.matchAll(/(\d+(?:[.,]\d+)?)\s?M(?![a-zA-Z])/g)) add(m[0], aNumero(m[1]) * 1e6);
+  for (const m of texto.matchAll(new RegExp(`(\\d+(?:[.,]\\d+)?)\\s*mil${fin}`, "gi"))) add(m[0], aNumero(m[1]) * 1e3);
+  for (const m of texto.matchAll(/\$?\s?(\d{1,3}(?:\.\d{3})+)(?![\d.,])(?!\s*(?:USD|US\$|d[oó]lares))/gi)) add(m[0], aNumero(m[1]));
+  for (const m of texto.matchAll(/(\d[\d.,]*)\s*(?:COP|pesos)/gi)) add(m[0], aNumero(m[1]));
+  return out;
+}
+
+// Montos en dólares con la moneda escrita: «$600 USD», «USD 1,500», «US$97», «300 dólares».
+export function montosUSD(texto: string): Monto[] {
+  const out: Monto[] = [];
+  const re = /(?:US\$|USD)\s?\$?\s?(\d(?:[\d.,]*\d)?)|\$?\s?(\d(?:[\d.,]*\d)?)\s?(?:USD|US\$|d[oó]lares)/gi;
+  for (const m of texto.matchAll(re)) {
+    const v = aNumero(m[1] ?? m[2] ?? "");
+    if (isFinite(v) && v > 0 && !out.some((x) => x.valor === v)) out.push({ texto: m[0].trim(), valor: v });
+  }
+  return out;
+}
+
+// Conversiones a la moneda principal de los montos que vienen en la otra moneda.
+export function conversiones(texto: string, moneda: string, trm: number | null, idioma: "es" | "en"): string[] {
+  if (!trm) return [];
+  if (moneda === "USD") return montosCOP(texto).map((m) => `«${m.texto}» = ${fmtCOP(m.valor)} COP → ${fmtUSD(m.valor / trm, idioma)}`);
+  return montosUSD(texto).map((m) => `«${m.texto}» = ${fmtUSD(m.valor, "es")} → ${fmtCOP(m.valor * trm)} COP`);
+}
+
+type Plan = { grupo: string; nombre: string; publico: string; precio: string; etiqueta: string; extra: string; incluye: string[]; recomendado: boolean };
+
+function textoPlano(html: string): string {
+  return htmlATexto(html).replace(/\s+/g, " ").replace(/\s+([,.;:])/g, "$1").trim();
+}
+
+// Tarjetas de /paginas/planes/ → planes (Webs y Marketing). Precios tal como están en la página (USD, formato $1,000).
+export function planesDeHtml(html: string): { planes: Plan[]; nota: string } {
+  const planes: Plan[] = [];
+  for (const [id, grupo] of [["plans-webs", "Webs"], ["plans-marketing", "Marketing"]]) {
+    const ini = html.indexOf(`id="${id}"`);
+    if (ini < 0) continue;
+    const resto = html.slice(ini);
+    const cortes = [resto.indexOf('class="plans-group"'), resto.indexOf('class="plans-note"')].filter((i) => i > 0);
+    const bloque = cortes.length ? resto.slice(0, Math.min(...cortes)) : resto;
+    for (const m of bloque.matchAll(/<article\b[^>]*\bclass="([^"]*\bplan-card\b[^"]*)"[^>]*>([\s\S]*?)<\/article>/gi)) {
+      const a = m[2];
+      const crudo = (cls: string): string =>
+        new RegExp(`<(\\w+)[^>]*\\bclass="(?:[^"]*\\s)?${cls}(?:\\s[^"]*)?"[^>]*>([\\s\\S]*?)</\\1>`, "i").exec(a)?.[2] ?? "";
+      const campo = (cls: string): string => textoPlano(crudo(cls));
+      const plan: Plan = {
+        grupo, nombre: campo("plan-name"), publico: campo("plan-audience"), precio: campo("plan-setup"),
+        etiqueta: campo("plan-setup-label"), extra: campo("plan-monthly"),
+        incluye: [...crudo("plan-features").matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)].map((x) => textoPlano(x[1]).replace(/:$/, "")).filter(Boolean),
+        recomendado: /\brecommended\b/.test(m[1]),
+      };
+      if (plan.nombre && plan.precio) planes.push(plan);
+    }
+  }
+  const notaHtml = /<p\b[^>]*class="plans-note"[^>]*>([\s\S]*?)<\/p>/i.exec(html)?.[1] ?? "";
+  const nota = textoPlano(notaHtml).split("¿")[0].trim();
+  return { planes, nota };
+}
+
+async function planesDelSitio(): Promise<{ planes: Plan[]; nota: string } | null> {
+  const res = await fetchConTimeout(`${SITE}/paginas/planes/`, 8_000);
+  if (!res || !res.ok) return null;
+  try {
+    const r = planesDeHtml(await res.text());
+    return r.planes.length ? r : null;
+  } catch {
+    return null;
+  }
+}
+
+// Bloque de planes para el mensaje: precios en el formato de la propuesta y, si la
+// moneda principal es COP, con su equivalencia en pesos.
+export function textoPlanes(p: { planes: Plan[]; nota: string } | null, moneda: string, trm: number | null, idioma: "es" | "en"): string {
+  if (!p) return "PLANES DE LA PÁGINA: no se pudieron leer en este momento.";
+  const cop = moneda === "COP" && !!trm;
+  const precio = (s: string): string => s.replace(/\$\s?(\d[\d.,]*\d|\d)/g, (todo, n) => {
+    const v = aNumero(n);
+    if (!isFinite(v)) return todo;
+    return fmtUSD(v, idioma) + (cop ? ` (≈ ${fmtCOP(v * trm!)} COP)` : "");
+  });
+  const lineas = p.planes.map((x) => {
+    const etiqueta = x.etiqueta.replace(/\bUSD\b\s*/i, "").trim();
+    const base = `${precio(x.precio)}${etiqueta ? " " + (etiqueta === "setup" ? "de setup (pago único)" : etiqueta) : ""}`;
+    return `- ${x.grupo} · ${x.nombre}${x.recomendado ? " (recomendado)" : ""}${x.publico ? ` — ${x.publico}` : ""}: ${base}` +
+      `${x.extra ? `; ${precio(x.extra)}` : ""}. Incluye: ${x.incluye.join("; ")}.`;
+  });
+  return `PLANES DE LA PÁGINA (lista de precios oficial de motoradvertising.co/paginas/planes; precios en dólares` +
+    `${cop ? ", con su equivalencia en pesos a la TRM de arriba" : ""}). Úsalos solo si los precios o los apuntes se refieren a un plan:\n` +
+    lineas.join("\n") + (p.nota ? `\n${p.nota}` : "");
+}
+
+// Línea de TRM para el mensaje: la del formulario si vino; si no, la oficial del día.
+async function resolverTRM(trmFormulario: string): Promise<{ valor: number | null; linea: string }> {
+  const escrita = trmFormulario ? aNumero(trmFormulario) : NaN;
+  if (isFinite(escrita) && escrita > 1000 && escrita < 20000) {
+    return { valor: escrita, linea: `TRM: ${fmtTRM(escrita)} (escrita en el formulario)` };
+  }
+  const of = await trmOficial();
+  if (of) return { valor: of.valor, linea: `TRM oficial vigente (${of.fecha}): ${fmtTRM(of.valor)} — solo para convertir a la moneda principal; no la menciones en la propuesta` };
+  return { valor: null, linea: "TRM: no disponible. Si un precio viene en otra moneda, déjalo en su moneda original y escríbela" };
 }
 
 function hoyColombia(): { iso: string; largo: string } {
@@ -306,20 +468,33 @@ Deno.serve(async (req: Request): Promise<Response> => {
     if (!/^[0-9a-f-]{36}$/i.test(propuestaId)) return json(400, { error: "propuesta_id inválido." });
     if (instruccion.length < 3) return json(400, { error: "Escribe qué quieres corregir." });
 
-    const { data: p, error: pErr } = await supa.from("propuestas").select("id, slug, cliente, idioma, contenido").eq("id", propuestaId).maybeSingle();
+    const { data: p, error: pErr } = await supa.from("propuestas").select("id, slug, cliente, idioma, contenido, entrada").eq("id", propuestaId).maybeSingle();
     if (pErr || !p) return json(404, { error: "Esa propuesta no existe." });
+
+    // Moneda principal: la que guarda la propuesta; si es anterior a ese campo, la del formulario.
+    const contenidoAct = (p.contenido ?? {}) as Record<string, unknown>;
+    const datosAct = ((p.entrada ?? {}) as Record<string, unknown>).datos as Record<string, unknown> | undefined;
+    const monedaAct = MONEDAS.has(String(contenidoAct.moneda)) ? String(contenidoAct.moneda) : (str(datosAct?.moneda, 10) === "USD" ? "USD" : "COP");
+    const idiomaAct = p.idioma === "en" ? "en" : "es";
+    const [trmC, planesC] = await Promise.all([resolverTRM(str(datosAct?.trm, 20)), planesDelSitio()]);
+    const convC = conversiones(instruccion, monedaAct, trmC.valor, idiomaAct);
 
     const userText =
       `MODO: CORRECCIÓN de una propuesta existente.\nFecha de hoy (Colombia): ${hoy.largo}.\n` +
       `Devuelve la propuesta COMPLETA con la misma estructura JSON, aplicando únicamente lo que se pide y manteniendo intacto todo lo demás (textos, precios, orden de secciones), salvo lo que haya que ajustar para que la propuesta siga siendo coherente con el cambio (p. ej. un precio que aparece en varias partes).\n\n` +
       `CORRECCIÓN PEDIDA:\n${instruccion}\n\n` +
-      `PROPUESTA ACTUAL (JSON):\n${JSON.stringify(p.contenido)}`;
+      `CONTEXTO\n- Moneda principal: ${monedaAct}\n- ${trmC.linea}\n` +
+      (convC.length ? `\nCONVERSIONES YA CALCULADAS (a la moneda principal; usa estas cifras):\n${convC.map((c) => `- ${c}`).join("\n")}\n` : "") +
+      `\n${textoPlanes(planesC, monedaAct, trmC.valor, idiomaAct)}\n\n` +
+      `PROPUESTA ACTUAL (JSON):\n${JSON.stringify({ ...contenidoAct, moneda: monedaAct })}`;
 
     const r = await pedirJSON(userText);
     if (!r.ok) return r.res;
-    // El cliente y el idioma no cambian por una corrección de texto.
+    // El cliente y el idioma no cambian por una corrección de texto; la moneda solo si se pidió.
     r.data.cliente = typeof r.data.cliente === "string" && r.data.cliente ? r.data.cliente : p.cliente;
     r.data.idioma = p.idioma;
+    const pideMoneda = /\b(usd|cop|d[oó]lar|peso|moneda)/i.test(instruccion);
+    r.data.moneda = pideMoneda && MONEDAS.has(String(r.data.moneda)) ? String(r.data.moneda) : monedaAct;
 
     const { data: v, error: vErr } = await supa.rpc("guardar_propuesta", { p_id: p.id, p_contenido: r.data, p_cambio: instruccion });
     if (vErr) {
@@ -340,7 +515,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const datosIn = (typeof body.datos === "object" && body.datos !== null) ? body.datos as Record<string, unknown> : {};
   const datos = {
     marca: str(datosIn.marca, 60), nit: str(datosIn.nit, 40), sector: str(datosIn.sector, 200), ciudad: str(datosIn.ciudad, 80),
-    web: str(datosIn.web, 200), contacto: str(datosIn.contacto, 120), moneda: str(datosIn.moneda, 10) || "COP", trm: str(datosIn.trm, 20),
+    web: str(datosIn.web, 200), contacto: str(datosIn.contacto, 120), moneda: str(datosIn.moneda, 10) === "USD" ? "USD" : "COP", trm: str(datosIn.trm, 20),
     fecha: str(datosIn.fecha, 40) || hoy.largo, vigencia: str(datosIn.vigencia, 60) || (idioma === "en" ? "two (2) weeks" : "dos (2) semanas"),
     tono: str(datosIn.tono, 600),
   };
@@ -357,7 +532,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
     .map((s) => str(s, 60).toLowerCase()).filter((s) => SLUG_RE.test(s)).slice(0, MAX_REFS);
 
   // Referencias: las elegidas + las mencionadas en los apuntes + las de su tipo si no hay ninguna.
-  const cat = await catalogo(supa);
+  // En paralelo: TRM (la del formulario o la oficial del día) y los planes de la página.
+  const [cat, trm, planes] = await Promise.all([catalogo(supa), resolverTRM(datos.trm), planesDelSitio()]);
+  const conv = conversiones(`${precios}\n${apuntes}`, datos.moneda, trm.valor, idioma);
   const porSlug = new Map(cat.map((c) => [c.slug, c]));
   const elegidas: string[] = [...refsPedidas];
   const apuntesLow = apuntes.toLowerCase();
@@ -398,10 +575,13 @@ Deno.serve(async (req: Request): Promise<Response> => {
     (datos.ciudad ? `- Ciudad / país: ${datos.ciudad}\n` : "") +
     (datos.web ? `- Sitio web actual: ${datos.web}\n` : "") +
     (datos.contacto ? `- Persona de contacto: ${datos.contacto}\n` : "") +
-    `- Tipo de propuesta: ${tipo}\n- Idioma: ${idioma === "en" ? "inglés" : "español"}\n- Moneda principal: ${datos.moneda}${datos.trm ? ` (TRM de referencia ${datos.trm})` : ""}\n` +
+    `- Tipo de propuesta: ${tipo}\n- Idioma: ${idioma === "en" ? "inglés" : "español"}\n` +
+    `- Moneda principal: ${datos.moneda} (todos los valores de la propuesta van en ${datos.moneda === "USD" ? "dólares" : "pesos colombianos"})\n- ${trm.linea}\n` +
     `- Fecha de emisión: ${datos.fecha}\n- Vigencia: ${datos.vigencia}\n` +
     (datos.tono ? `- Tono / enfoque pedido: ${datos.tono}\n` : "") +
     `\nPRECIOS Y CONDICIONES DE PAGO\n${precios}\n\nAPUNTES DE LA PROPUESTA\n${apuntes}\n\n` +
+    (conv.length ? `CONVERSIONES YA CALCULADAS (a la moneda principal, con la TRM de arriba; usa estas cifras):\n${conv.map((c) => `- ${c}`).join("\n")}\n\n` : "") +
+    `${textoPlanes(planes, datos.moneda, trm.valor, idioma)}\n\n` +
     (textos.length
       ? `PROPUESTAS DE REFERENCIA (${textos.length}) — toma de ellas la estructura, el tono, el nivel de detalle y las condiciones habituales; NO copies precios ni datos de otros clientes:\n\n${textos.join("\n\n-----\n\n")}`
       : `No hay propuestas de referencia disponibles: sigue la estructura y el tono descritos en tus instrucciones.`);
@@ -410,8 +590,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
   if (!r.ok) return r.res;
   r.data.cliente = typeof r.data.cliente === "string" && r.data.cliente ? r.data.cliente : cliente;
   r.data.idioma = idioma;
+  r.data.moneda = datos.moneda;
 
-  const entrada = { cliente, tipo, idioma, precios, apuntes, datos, referencias: elegidas, modelo: model };
+  const entrada = { cliente, tipo, idioma, precios, apuntes, datos, trm_usada: trm.valor, referencias: elegidas, modelo: model };
   const { data: fila, error: cErr } = await supa.rpc("crear_propuesta", {
     p_slug: slug, p_cliente: cliente, p_tipo: tipo, p_idioma: idioma,
     p_contenido: r.data, p_entrada: entrada, p_referencias: elegidas,

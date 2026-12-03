@@ -521,6 +521,15 @@
         var lineas = arr(obj(c.cierre).lineas);
         if (lineas.length !== 3) avisos.push('El cierre debe tener exactamente 3 líneas (hay ' + lineas.length + ').');
         lineas.forEach(function (l) { if (str(l).length > LIMITES.linea_cierre) avisos.push('Línea del cierre muy larga: «' + str(l) + '».'); });
+        // Moneda: en una propuesta en USD no debe quedar ningún valor en pesos.
+        if (str(c.moneda) === 'USD') {
+            var enPesos = [];
+            JSON.stringify(c, function (k, v) {
+                if (typeof v === 'string' && enPesos.length < 3 && /\bCOP\b|\$\s?\d{1,3}(?:\.\d{3}){2,}(?![\d.,])(?!\s*USD)/.test(v)) enPesos.push(v.length > 60 ? v.slice(0, 57) + '…' : v);
+                return v;
+            });
+            if (enPesos.length) avisos.push('La propuesta es en USD pero tiene valores en pesos (' + enPesos.map(function (t) { return '«' + t + '»'; }).join(', ') + '). Pide una corrección: «pasa todos los valores a USD».');
+        }
         JSON.stringify(c, function (k, v) {
             if (typeof v === 'string' && /<[a-z!\/]/i.test(v) && avisos.indexOf('Hay texto con etiquetas HTML; se mostrará tal cual, escapado.') === -1) avisos.push('Hay texto con etiquetas HTML; se mostrará tal cual, escapado.');
             return v;
@@ -555,5 +564,5 @@
             'for(var j=0;j<els.length;j++)o.observe(els[j]);})();<\/script></body></html>';
     }
 
-    window.MotorProposal = { render: render, documento: documento, normalizar: normalizar, validar: validar, BLOQUES: Object.keys(BLOQUES), version: '1.2' };
+    window.MotorProposal = { render: render, documento: documento, normalizar: normalizar, validar: validar, BLOQUES: Object.keys(BLOQUES), version: '1.3' };
 })();
