@@ -51,7 +51,8 @@ Sitio web oficial de **Motor Advertising**, agencia de crecimiento digital (perf
 │   └── functions/
 │       ├── contact-form/   # Edge Function de formularios
 │       ├── correo/         # API del panel de correo (+ README.md y PRUEBAS.md)
-│       └── correo-webhook/ # Aviso a Gmail cuando llega un correo
+│       ├── correo-webhook/ # Aviso a Gmail cuando llega un correo
+│       └── crear-usuario/  # Gestión → «Crear usuario» (solo superadmin; entra con Google)
 ├── DEPLOY.md               # Guía completa de despliegue (DNS, GH Pages, Supabase, Resend)
 └── REFACTOR.md             # Auditoría del sitio + plan de refactor por fases
 ```

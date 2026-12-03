@@ -147,6 +147,54 @@
     .row-solicito { font-size: .74rem; }
     .row-solicito.si { color: #7fd8a4; }
 
+    /* Crear usuario: botón de la barra y formulario plegable */
+    .adm-new {
+        display: inline-flex; align-items: center; gap: 8px;
+        padding: 12px 20px; border-radius: 50px; border: 1px solid transparent;
+        background: linear-gradient(135deg, var(--accent-color), #0e7490);
+        color: #fff; cursor: pointer;
+        font-family: var(--font-body); font-size: .8rem; font-weight: 600;
+        text-transform: uppercase; letter-spacing: .5px;
+        transition: all .25s ease;
+    }
+    .adm-new:hover { box-shadow: 0 4px 16px var(--accent-glow); }
+    /* Abierto: el formulario ya está a la vista, el botón pasa a segundo plano. */
+    .adm-new[aria-expanded="true"] { background: rgba(255,255,255,.05); border-color: var(--accent-color); box-shadow: none; }
+    .nu-card {
+        border: 1px solid var(--glass-border); border-radius: 16px;
+        background: rgba(255,255,255,.03); padding: 22px 22px 18px; margin-bottom: 22px;
+    }
+    .nu-card[hidden] { display: none; }
+    .nu-card h2 {
+        font-family: var(--font-heading); font-size: 1.05rem; font-weight: 800;
+        text-transform: uppercase; letter-spacing: 1px; color: var(--text-primary); margin-bottom: 6px;
+    }
+    .nu-help { color: var(--text-secondary); font-size: .84rem; line-height: 1.5; margin-bottom: 18px; max-width: 760px; }
+    .nu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 14px; }
+    .nu-field { min-width: 0; }
+    .nu-field.ancho { grid-column: 1 / -1; }
+    .nu-field label {
+        display: block; margin-bottom: 6px;
+        font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--text-secondary);
+    }
+    .nu-field input, .nu-field select {
+        width: 100%; padding: 10px 12px; border-radius: 10px;
+        border: 1px solid var(--glass-border); background: rgba(10,10,12,.9);
+        color: var(--text-primary); font-family: var(--font-body); font-size: .86rem;
+    }
+    .nu-field input:focus, .nu-field select:focus { outline: none; border-color: var(--accent-color); }
+    .nu-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 18px; }
+    .nu-actions .adm-save { padding: 11px 20px; font-size: .78rem; }
+    .nu-cancel {
+        background: none; border: none; cursor: pointer; padding: 8px 4px;
+        color: var(--text-secondary); font-family: var(--font-body); font-size: .82rem; text-decoration: underline;
+    }
+    .nu-cancel:hover { color: var(--text-primary); }
+    .nu-msg { font-size: .86rem; line-height: 1.45; flex: 1 1 260px; }
+    .nu-msg.ok { color: #7fd8a4; }
+    .nu-msg.err { color: #ff9c92; }
+    .adm-table tr.adm-recien td { background: rgba(89,168,196,.12); }
+
     .adm-denied { text-align: center; padding: 80px 20px; }
     .adm-denied i { font-size: 2rem; color: #ff9c92; margin-bottom: 14px; }
     .adm-denied h2 { font-family: var(--font-heading); text-transform: uppercase; color: var(--text-primary); margin-bottom: 8px; }
@@ -367,14 +415,56 @@
         <div id="adm-content" hidden>
             <p class="adm-eyebrow">Mi panel · Superusuario</p>
             <h1 class="adm-title">Gestión de usuarios</h1>
-            <p class="adm-sub"><span id="adm-hola"></span>Todos los que han creado cuenta. Asigna su rol, su plan y el estado de la suscripción.</p>
+            <p class="adm-sub"><span id="adm-hola"></span>Todos los usuarios con cuenta. Crea usuarios nuevos y asigna su rol, su plan y el estado de la suscripción.</p>
 
             <div class="adm-stats" id="adm-stats"></div>
 
             <div class="adm-toolbar">
                 <input type="search" class="adm-search" id="adm-search" placeholder="Buscar por nombre o correo…">
                 <button type="button" class="adm-refresh" id="adm-refresh"><i class="fas fa-rotate-right"></i> Actualizar</button>
+                <button type="button" class="adm-new" id="nu-abrir" aria-expanded="false" aria-controls="nu-form"><i class="fas fa-user-plus" aria-hidden="true"></i> Crear usuario</button>
             </div>
+
+            <!-- Crear usuario: la función crear-usuario hace la cuenta con el correo confirmado y sin
+                 contraseña; el usuario entra con «Continuar con Google» usando ese correo. -->
+            <form class="nu-card" id="nu-form" hidden novalidate aria-labelledby="nu-titulo">
+                <h2 id="nu-titulo">Crear usuario</h2>
+                <p class="nu-help">Entrará con <strong>«Continuar con Google»</strong> usando este correo (Gmail o correo de empresa en Google). No se le envía ningún correo: avísale tú. Puedes prepararle su panel desde ya.</p>
+                <div class="nu-grid">
+                    <div class="nu-field">
+                        <label for="nu-nombre">Nombre o empresa</label>
+                        <input type="text" id="nu-nombre" maxlength="120" autocomplete="off" required>
+                    </div>
+                    <div class="nu-field">
+                        <label for="nu-email">Correo</label>
+                        <input type="email" id="nu-email" maxlength="254" autocomplete="off" spellcheck="false" required>
+                    </div>
+                    <div class="nu-field">
+                        <label for="nu-rol">Rol</label>
+                        <select id="nu-rol">
+                            <option value="empresa">Empresa</option>
+                            <option value="empleado">Empleado</option>
+                        </select>
+                    </div>
+                    <div class="nu-field">
+                        <label for="nu-plan">Plan</label>
+                        <select id="nu-plan"></select>
+                    </div>
+                    <div class="nu-field">
+                        <label for="nu-estado">Suscripción</label>
+                        <select id="nu-estado"></select>
+                    </div>
+                    <div class="nu-field ancho">
+                        <label for="nu-notas">Notas internas (opcional)</label>
+                        <input type="text" id="nu-notas" maxlength="2000" autocomplete="off">
+                    </div>
+                </div>
+                <div class="nu-actions">
+                    <button type="submit" class="adm-save" id="nu-crear"><i class="fas fa-user-plus" aria-hidden="true"></i> Crear usuario</button>
+                    <button type="button" class="nu-cancel" id="nu-cancelar">Cancelar</button>
+                    <p class="nu-msg" id="nu-msg" role="status" aria-live="polite"></p>
+                </div>
+            </form>
 
             <div class="adm-tablewrap">
                 <table class="adm-table">
@@ -493,7 +583,32 @@
                 tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:30px">Aún no hay cuentas registradas.</td></tr>';
                 return;
             }
-            tbody.innerHTML = allRows.map(function (r) {
+            tbody.innerHTML = allRows.map(rowHtml).join('');
+            tbody.querySelectorAll('tr[data-id]').forEach(bindRow);
+            applyFilter(document.getElementById('adm-search').value);
+        }
+
+        // Usuario recién creado: su fila va arriba sin reconstruir las demás
+        // (así no se pierden ediciones sin guardar en otras filas).
+        function addRow(r) {
+            allRows.unshift(r);
+            renderStats();
+            var buscador = document.getElementById('adm-search');
+            buscador.value = '';   // que la fila nueva no quede oculta por una búsqueda
+            if (allRows.length === 1) { buildRows(); }
+            else {
+                tbody.insertAdjacentHTML('afterbegin', rowHtml(r));
+                bindRow(tbody.querySelector('tr[data-id]'));
+                applyFilter('');
+            }
+            var tr = tbody.querySelector('tr[data-id]');
+            if (tr) {
+                tr.classList.add('adm-recien');
+                tr.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            }
+        }
+
+        function rowHtml(r) {
                 var esYo = r.id === myId;
                 var superTag = r.role === 'superadmin' ? '<span class="u-super"><i class="fas fa-crown"></i> Superusuario</span>' : '';
                 var solicito = r.requested_role
@@ -526,11 +641,12 @@
                         '<a class="adm-view" href="' + esc(perfilUrl) + '"><i class="fas fa-user"></i> Perfil</a>' +
                         '<button type="button" class="adm-save"><i class="fas fa-floppy-disk"></i> Guardar</button></td>' +
                 '</tr>';
-            }).join('');
+        }
 
-            tbody.querySelectorAll('.adm-save').forEach(function (btn) {
+        function bindRow(tr) {
+            var btn = tr.querySelector('.adm-save');
+            if (btn) {
                 btn.addEventListener('click', function () {
-                    var tr = btn.closest('tr');
                     var id = tr.getAttribute('data-id');
                     var payload = {};
                     tr.querySelectorAll('[data-f]').forEach(function (el) {
@@ -561,14 +677,14 @@
                             }, 2200);
                         });
                 });
-            });
+            }
             // Por si el enlace se activa sin que haya saltado antes un evento de edición.
-            tbody.querySelectorAll('.adm-eye').forEach(function (a) {
+            var a = tr.querySelector('.adm-eye');
+            if (a) {
                 ['click', 'auxclick', 'contextmenu'].forEach(function (ev) {
-                    a.addEventListener(ev, function () { syncEye(a.closest('tr')); });
+                    a.addEventListener(ev, function () { syncEye(tr); });
                 });
-            });
-            applyFilter(document.getElementById('adm-search').value);
+            }
         }
 
         // La vista previa lee lo GUARDADO. Si la fila tiene cambios sin guardar, su
@@ -647,6 +763,85 @@
                     buildRows();
                 });
         }
+
+        /* ===== Crear usuario =====
+           La Edge Function crear-usuario (solo superadmin) crea la cuenta con el correo
+           confirmado y sin contraseña, y deja listo su perfil. El usuario entra con
+           «Continuar con Google» usando ese correo y Supabase lo une a esta cuenta. */
+        var nuForm = document.getElementById('nu-form');
+        var nuAbrir = document.getElementById('nu-abrir');
+        var nuMsg = document.getElementById('nu-msg');
+        var nuBtn = document.getElementById('nu-crear');
+        var NU_BTN = nuBtn.innerHTML;
+        document.getElementById('nu-plan').innerHTML = options(PLANES, '');
+        document.getElementById('nu-estado').innerHTML = options(ESTADOS, 'sin_plan');
+
+        function nuSetMsg(t, tipo) {
+            nuMsg.textContent = t || '';
+            nuMsg.className = 'nu-msg' + (tipo ? ' ' + tipo : '');
+        }
+        function nuMostrar(abrir) {
+            nuForm.hidden = !abrir;
+            nuAbrir.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+            if (abrir) document.getElementById('nu-nombre').focus();
+        }
+        // El mensaje de error que devuelve la función (JSON {error}) o uno genérico.
+        function nuError(err) {
+            var porDefecto = 'No se pudo crear el usuario. Intenta de nuevo.';
+            var ctx = err && err.context;
+            if (ctx && typeof ctx.json === 'function') {
+                return ctx.json().then(function (j) { return (j && j.error) || porDefecto; }, function () { return porDefecto; });
+            }
+            return Promise.resolve('No se pudo conectar con el servidor. Revisa tu conexión y pulsa «Actualizar» para ver si se creó.');
+        }
+
+        nuAbrir.addEventListener('click', function () { nuMostrar(nuForm.hidden); });
+        document.getElementById('nu-cancelar').addEventListener('click', function () {
+            nuForm.reset();
+            nuSetMsg('');
+            nuMostrar(false);
+            nuAbrir.focus();
+        });
+        nuForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            if (nuBtn.disabled) return;
+            var campoNombre = document.getElementById('nu-nombre');
+            var campoEmail = document.getElementById('nu-email');
+            var nombre = campoNombre.value.trim().replace(/\s+/g, ' ');
+            var email = campoEmail.value.trim().toLowerCase();
+            if (!nombre) { nuSetMsg('Escribe el nombre del usuario o de la empresa.', 'err'); campoNombre.focus(); return; }
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { nuSetMsg('Escribe un correo válido.', 'err'); campoEmail.focus(); return; }
+            if (allRows.some(function (r) { return (r.email || '').toLowerCase() === email; })) {
+                nuSetMsg('Ya existe un usuario con ese correo.', 'err'); campoEmail.focus(); return;
+            }
+            var body = {
+                full_name: nombre,
+                email: email,
+                role: document.getElementById('nu-rol').value,
+                plan: document.getElementById('nu-plan').value || null,
+                plan_status: document.getElementById('nu-estado').value,
+                notes: document.getElementById('nu-notas').value.trim()
+            };
+            nuBtn.disabled = true;
+            nuBtn.innerHTML = '<i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i> Creando…';
+            nuSetMsg('');
+            window.MotorAuth.client.functions.invoke('crear-usuario', { body: body }).then(function (res) {
+                if (res.error) return nuError(res.error).then(function (m) { nuSetMsg(m, 'err'); });
+                var u = res.data && res.data.usuario;
+                if (!u || !u.id) {
+                    nuSetMsg('No llegó la respuesta completa. Pulsa «Actualizar» para ver si se creó.', 'err');
+                    return;
+                }
+                addRow(u);
+                nuForm.reset();
+                nuSetMsg('Listo: ' + (u.full_name || u.email) + ' ya tiene cuenta. Avísale que entre con «Continuar con Google» usando ' + u.email + '.', 'ok');
+            }).catch(function () {
+                nuSetMsg('No se pudo conectar con el servidor. Revisa tu conexión y pulsa «Actualizar» para ver si se creó.', 'err');
+            }).then(function () {
+                nuBtn.disabled = false;
+                nuBtn.innerHTML = NU_BTN;
+            });
+        });
 
 
         /* ===== Propuestas y otras páginas =====

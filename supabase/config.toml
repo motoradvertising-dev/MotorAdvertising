@@ -21,6 +21,10 @@ verify_jwt = true
 [functions.correo]
 verify_jwt = true
 
+# Crear usuarios desde Gestion: exige sesion valida y la funcion re-verifica superadmin.
+[functions.crear-usuario]
+verify_jwt = true
+
 # Webhook de Resend: lo llama Resend sin sesion, asi que NO exige JWT. Lo
 # protege la firma (RESEND_WEBHOOK_SECRET); rechaza todo lo que no venga firmado.
 [functions.correo-webhook]
