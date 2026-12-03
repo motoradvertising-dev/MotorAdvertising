@@ -1,0 +1,49 @@
+{
+  // Panel privado de correo de Motor Advertising.
+  // Las claves (RESEND_API_KEY, RESEND_WEBHOOK_SECRET, ADMIN_PASSWORD_HASH) NO van aquí:
+  // se guardan con `npx wrangler secret put NOMBRE`. Ver README.md.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "motor-correo",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-25",
+  "compatibility_flags": ["nodejs_compat"],
+
+  // El panel vive en https://motor-correo.<tu-subdominio>.workers.dev
+  "workers_dev": true,
+  "preview_urls": false,
+
+  // Archivos del panel (HTML, CSS, JS, fuentes). Todas las peticiones pasan
+  // primero por el Worker, que exige sesión y agrega las cabeceras de seguridad.
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "none",
+    "not_found_handling": "none"
+  },
+
+  // Base de datos D1: sesiones, intentos de inicio de sesión, firma y webhooks procesados.
+  // Crea la base con `npx wrangler d1 create motor-correo` y pega aquí el database_id que te devuelve.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "motor-correo",
+      "database_id": "PEGAR-AQUI-EL-ID-DE-D1"
+    }
+  ],
+
+  "vars": {
+    // Aviso a Gmail cuando llega un correo. Pon "false" para desactivarlo
+    // (cada aviso cuenta para el límite diario del plan gratuito de Resend).
+    "NOTIFY_ENABLED": "true",
+    "NOTIFY_TO": "motoradvertisingservice@gmail.com",
+    "NOTIFY_FROM": "Avisos Motor Advertising <avisos@motoradvertising.co>",
+    // Si quedan menos de estos correos en el cupo del día, no se envía el aviso
+    // (así siempre queda margen para responder).
+    "NOTIFY_RESERVE": "10",
+    // Límite diario del plan gratuito (solo se usa si Resend no lo informa).
+    "DAILY_LIMIT": "100"
+  },
+
+  "observability": { "enabled": true }
+}

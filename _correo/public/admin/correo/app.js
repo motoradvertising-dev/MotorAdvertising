@@ -1,0 +1,938 @@
+// Panel de correo — Motor Advertising.
+// Nunca se inserta HTML de correos en esta página: el contenido pasa por
+// DOMPurify y se muestra dentro de un iframe con sandbox (sin scripts) y una CSP
+// propia que bloquea las imágenes remotas hasta que pulses «Cargar imágenes».
+(function () {
+  'use strict';
+
+  var NS = 'http://www.w3.org/2000/svg';
+  var CARPETAS = [
+    { id: 'inbox', nombre: 'Entrada', icono: 'i-entrada' },
+    { id: 'sent', nombre: 'Enviados', icono: 'i-enviar' },
+    { id: 'archive', nombre: 'Archivo', icono: 'i-archivo' },
+    { id: 'spam', nombre: 'Spam', icono: 'i-spam' },
+    { id: 'trash', nombre: 'Papelera', icono: 'i-papelera' }
+  ];
+  var TITULOS_REDACCION = {
+    nuevo: 'Nuevo correo',
+    responder: 'Responder',
+    responder_todos: 'Responder a todos',
+    reenviar: 'Reenviar'
+  };
+  var ESTILO_MARCO =
+    'html,body{margin:0}' +
+    'body{padding:14px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#1b1b1b;background:#fff;overflow-wrap:anywhere;word-break:break-word}' +
+    'img{max-width:100%;height:auto}pre{white-space:pre-wrap;font-family:inherit;margin:0}table{max-width:100%}' +
+    'blockquote{margin:0 0 0 6px;padding-left:10px;border-left:3px solid #ddd;color:#555}a{color:#0F394A}';
+
+  var estado = {
+    csrf: null,
+    avisos: false,
+    bandejas: [],
+    bandeja: null,
+    carpeta: 'inbox',
+    q: '',
+    hilos: [],
+    hayMas: false,
+    pedidoLista: 0,
+    pedidoHilo: 0,
+    hiloId: null,
+    hilo: null,
+    correos: [],
+    vista: 'lista',
+    vinoDeLista: false,
+    redaccion: null,
+    uso: null
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var enc = encodeURIComponent;
+
+  // ------------------------------------------------------------------ utilidades
+
+  function el(tag, attrs, hijos) {
+    var n = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        var v = attrs[k];
+        if (v == null || v === false) return;
+        if (k === 'class') n.className = v;
+        else if (k === 'text') n.textContent = v;
+        else if (k.slice(0, 2) === 'on') n.addEventListener(k.slice(2), v);
+        else n.setAttribute(k, v === true ? '' : v);
+      });
+    }
+    (hijos || []).forEach(function (h) {
+      if (h == null || h === false) return;
+      n.appendChild(typeof h === 'string' ? document.createTextNode(h) : h);
+    });
+    return n;
+  }
+
+  function icono(id) {
+    var s = document.createElementNS(NS, 'svg');
+    s.setAttribute('class', 'mc-icono');
+    s.setAttribute('aria-hidden', 'true');
+    var u = document.createElementNS(NS, 'use');
+    u.setAttribute('href', '#' + id);
+    s.appendChild(u);
+    return s;
+  }
+
+  function escaparHtml(t) {
+    return String(t == null ? '' : t)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function ErrorPanel(mensaje, estadoHttp) {
+    this.message = mensaje;
+    this.estado = estadoHttp;
+  }
+
+  function irAlAcceso() {
+    location.replace('/admin/correo/?r=' + Date.now() + location.hash);
+  }
+
+  function api(ruta, opciones) {
+    opciones = opciones || {};
+    var init = { method: opciones.metodo || 'GET', credentials: 'same-origin', headers: {} };
+    if (init.method !== 'GET') {
+      init.headers['Content-Type'] = 'application/json';
+      init.headers['X-CSRF-Token'] = estado.csrf || '';
+      init.body = JSON.stringify(opciones.datos || {});
+    }
+    return fetch(ruta, init).then(
+      function (r) {
+        if (r.status === 401) {
+          irAlAcceso();
+          throw new ErrorPanel('Tu sesión terminó. Vuelve a entrar.', 401);
+        }
+        return r.json().catch(function () { return {}; }).then(function (d) {
+          if (!r.ok) throw new ErrorPanel(d.error || 'Error ' + r.status + '.', r.status);
+          return d;
+        });
+      },
+      function () { throw new ErrorPanel('Sin conexión. Revisa tu internet e inténtalo de nuevo.', 0); }
+    );
+  }
+
+  var temporizadorToast = null;
+  function toast(mensaje, esError) {
+    var t = $('toast');
+    t.textContent = mensaje;
+    t.className = 'mc-toast' + (esError ? ' error' : '');
+    t.hidden = false;
+    clearTimeout(temporizadorToast);
+    temporizadorToast = setTimeout(function () { t.hidden = true; }, esError ? 7000 : 4000);
+  }
+
+  function nuevaClave() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    var a = new Uint8Array(16);
+    crypto.getRandomValues(a);
+    return Array.prototype.map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+  }
+
+  function direccion(texto) {
+    var m = String(texto || '').match(/<([^>]+)>/);
+    return (m ? m[1] : String(texto || '')).trim();
+  }
+
+  function nombreCorto(texto) {
+    var t = String(texto || '').trim();
+    var m = t.match(/^"?([^"<]+?)"?\s*<[^>]+>$/);
+    return m ? m[1].trim() : t;
+  }
+
+  function esHoy(d) {
+    var h = new Date();
+    return d.getFullYear() === h.getFullYear() && d.getMonth() === h.getMonth() && d.getDate() === h.getDate();
+  }
+
+  function fechaCorta(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d)) return '';
+    if (esHoy(d)) return d.toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' });
+    var opciones = { day: 'numeric', month: 'short' };
+    if (d.getFullYear() !== new Date().getFullYear()) opciones.year = 'numeric';
+    return d.toLocaleDateString('es-CO', opciones);
+  }
+
+  function fechaLarga(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d)) return '';
+    return d.toLocaleString('es-CO', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  }
+
+  function horaColombia(iso) {
+    var d = new Date(iso);
+    if (isNaN(d)) return '7:00 p. m.';
+    return d.toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Bogota' });
+  }
+
+  function tamano(bytes) {
+    if (!bytes && bytes !== 0) return '';
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return Math.round(bytes / 1024) + ' KB';
+    return (bytes / 1024 / 1024).toFixed(1) + ' MB';
+  }
+
+  function nombreCarpeta(id) {
+    for (var i = 0; i < CARPETAS.length; i++) if (CARPETAS[i].id === id) return CARPETAS[i].nombre;
+    return id;
+  }
+
+  // ------------------------------------------------------------ HTML de correos
+
+  if (window.DOMPurify) {
+    DOMPurify.addHook('afterSanitizeAttributes', function (n) {
+      if (n.tagName === 'A' && n.hasAttribute('href')) {
+        n.setAttribute('target', '_blank');
+        n.setAttribute('rel', 'noopener noreferrer');
+      }
+    });
+  }
+  var CONFIG_PURIFY = {
+    FORCE_BODY: true,
+    ADD_ATTR: ['target'],
+    FORBID_TAGS: ['form', 'input', 'button', 'textarea', 'select', 'option', 'base', 'link', 'meta', 'iframe',
+      'frame', 'frameset', 'object', 'embed', 'svg', 'math', 'audio', 'video', 'source', 'track', 'portal'],
+    FORBID_ATTR: ['action', 'formaction', 'ping']
+  };
+
+  function limpiarHtml(html) {
+    if (!window.DOMPurify) return null;
+    // DOMParser crea un documento inerte: no ejecuta scripts ni carga imágenes.
+    var doc = new DOMParser().parseFromString(String(html), 'text/html');
+    var estilos = '';
+    if (doc.head) {
+      Array.prototype.forEach.call(doc.head.querySelectorAll('style'), function (s) {
+        estilos += '<style>' + s.textContent + '</style>';
+      });
+    }
+    return DOMPurify.sanitize(estilos + (doc.body ? doc.body.innerHTML : ''), CONFIG_PURIFY);
+  }
+
+  function tieneImagenesRemotas(html) {
+    return /(<img\b[^>]*\bsrc\s*=\s*["']?\s*(https?:)?\/\/)|(url\(\s*["']?\s*(https?:)?\/\/)|(\bbackground\s*=\s*["']?\s*(https?:)?\/\/)/i.test(html || '');
+  }
+
+  function textoPlano(c) {
+    if (c.text) return String(c.text).trim();
+    if (!c.html || !window.DOMPurify) return '';
+    var doc = new DOMParser().parseFromString(DOMPurify.sanitize(String(c.html), CONFIG_PURIFY), 'text/html');
+    Array.prototype.forEach.call(doc.querySelectorAll('style'), function (n) { n.remove(); });
+    Array.prototype.forEach.call(doc.querySelectorAll('br'), function (n) { n.replaceWith('\n'); });
+    Array.prototype.forEach.call(doc.querySelectorAll('p,div,tr,li,h1,h2,h3,h4,h5,h6,blockquote'), function (n) { n.append('\n'); });
+    return (doc.body ? doc.body.textContent : '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  }
+
+  function ajustarAltura(f) {
+    try {
+      var d = f.contentDocument;
+      if (!d || !d.documentElement) return;
+      var alto = Math.max(d.documentElement.scrollHeight, d.body ? d.body.scrollHeight : 0);
+      f.style.height = Math.min(alto + 2, 30000) + 'px';
+    } catch (e) { /* sin acceso: se queda con la altura mínima */ }
+  }
+
+  function crearMarco(c, permitirImagenes) {
+    var limpio = c.html ? limpiarHtml(c.html) : null;
+    var cuerpo = limpio != null ? limpio : '<pre>' + escaparHtml(c.text || '(Sin contenido)') + '</pre>';
+    var csp = "default-src 'none'; style-src 'unsafe-inline'; img-src data:" + (permitirImagenes ? ' https:' : '') + "; font-src data:";
+    var f = document.createElement('iframe');
+    f.className = 'mc-marco';
+    // Sin allow-scripts: ningún script del correo puede ejecutarse.
+    f.setAttribute('sandbox', 'allow-same-origin allow-popups allow-popups-to-escape-sandbox');
+    f.setAttribute('referrerpolicy', 'no-referrer');
+    f.setAttribute('title', 'Contenido del correo');
+    f.srcdoc =
+      '<!DOCTYPE html><html><head><meta charset="utf-8">' +
+      '<meta http-equiv="Content-Security-Policy" content="' + csp + '">' +
+      '<meta name="referrer" content="no-referrer">' +
+      '<style>' + ESTILO_MARCO + '</style></head><body>' + cuerpo + '</body></html>';
+    f.addEventListener('load', function () {
+      ajustarAltura(f);
+      try {
+        Array.prototype.forEach.call(f.contentDocument.images, function (img) {
+          img.addEventListener('load', function () { ajustarAltura(f); });
+        });
+      } catch (e) { /* nada */ }
+    });
+    return { iframe: f, remotas: tieneImagenesRemotas(limpio) };
+  }
+
+  var temporizadorResize = null;
+  window.addEventListener('resize', function () {
+    clearTimeout(temporizadorResize);
+    temporizadorResize = setTimeout(function () {
+      Array.prototype.forEach.call(document.querySelectorAll('.mc-marco'), ajustarAltura);
+    }, 150);
+  });
+
+  // ---------------------------------------------------------------- navegación
+
+  function leerRuta() {
+    var partes = location.hash.replace(/^#\/?/, '').split('/');
+    if (partes[0] === 'ajustes') return { vista: 'ajustes' };
+    if (partes[0] === 'b' && partes[1]) {
+      if (partes[2] === 'h' && partes[3]) {
+        return { vista: 'hilo', bandeja: decodeURIComponent(partes[1]), hilo: decodeURIComponent(partes[3]) };
+      }
+      return { vista: 'lista', bandeja: decodeURIComponent(partes[1]), carpeta: partes[2] || 'inbox' };
+    }
+    return { vista: 'lista' };
+  }
+
+  function rutaLista() {
+    return '#/b/' + enc(estado.bandeja.id) + '/' + estado.carpeta;
+  }
+
+  function buscarBandeja(id) {
+    for (var i = 0; i < estado.bandejas.length; i++) if (estado.bandejas[i].id === id) return estado.bandejas[i];
+    return null;
+  }
+
+  function mostrar(vista) {
+    estado.vista = vista;
+    var cuerpo = $('cuerpo');
+    $('vistaHilo').hidden = vista !== 'hilo';
+    $('vistaAjustes').hidden = vista !== 'ajustes';
+    cuerpo.classList.toggle('con-hilo', vista === 'hilo');
+    cuerpo.classList.toggle('en-ajustes', vista === 'ajustes');
+    cuerpo.classList.toggle('sin-hilo', vista === 'lista');
+    document.body.classList.toggle('v-hilo', vista === 'hilo');
+    document.body.classList.toggle('v-ajustes', vista === 'ajustes');
+  }
+
+  function aplicarRuta() {
+    var r = leerRuta();
+    cerrarMenu();
+    if (r.vista === 'ajustes') {
+      mostrar('ajustes');
+      pintarCarpetas();
+      window.scrollTo(0, 0);
+      cargarAjustes();
+      return;
+    }
+    var bandeja = buscarBandeja(r.bandeja) || estado.bandeja || estado.bandejas[0];
+    if (!bandeja) return;
+    var cambioBandeja = !estado.bandeja || bandeja.id !== estado.bandeja.id;
+    estado.bandeja = bandeja;
+    try { localStorage.setItem('mc_bandeja', bandeja.id); } catch (e) { /* modo privado */ }
+    $('selBandeja').value = bandeja.id;
+
+    if (r.vista === 'hilo') {
+      mostrar('hilo');
+      window.scrollTo(0, 0);
+      if (cambioBandeja || !estado.hilos.length) {
+        estado.hilos = [];
+        cargarLista(true);
+      }
+      abrirHilo(r.hilo);
+    } else {
+      var carpeta = CARPETAS.some(function (c) { return c.id === r.carpeta; }) ? r.carpeta : 'inbox';
+      var cambioCarpeta = carpeta !== estado.carpeta;
+      estado.carpeta = carpeta;
+      if (cambioBandeja || cambioCarpeta) {
+        estado.q = '';
+        $('q').value = '';
+        estado.hilos = [];
+      }
+      estado.hiloId = null;
+      estado.vinoDeLista = false;
+      mostrar('lista');
+      cargarLista(true);
+    }
+    pintarCarpetas();
+  }
+
+  window.addEventListener('hashchange', aplicarRuta);
+
+  // -------------------------------------------------------------- menú lateral
+
+  function abrirMenu() {
+    $('nav').classList.add('abierto');
+    $('velo').hidden = false;
+    $('btnMenu').setAttribute('aria-expanded', 'true');
+  }
+  function cerrarMenu() {
+    $('nav').classList.remove('abierto');
+    $('velo').hidden = true;
+    $('btnMenu').setAttribute('aria-expanded', 'false');
+  }
+
+  function pintarSelector() {
+    var sel = $('selBandeja');
+    sel.replaceChildren();
+    estado.bandejas.forEach(function (b) {
+      sel.appendChild(el('option', { value: b.id, text: b.direccion }));
+    });
+    if (estado.bandeja) sel.value = estado.bandeja.id;
+  }
+
+  function pintarCarpetas() {
+    var ul = $('carpetas');
+    ul.replaceChildren();
+    CARPETAS.forEach(function (c) {
+      var activa = estado.vista !== 'ajustes' && c.id === estado.carpeta;
+      var num = c.id === 'inbox' && estado.bandeja && estado.bandeja.no_leidos > 0
+        ? el('span', { class: 'mc-num', text: String(estado.bandeja.no_leidos) }) : null;
+      ul.appendChild(el('li', null, [
+        el('button', {
+          type: 'button',
+          class: activa ? 'activa' : '',
+          'aria-current': activa ? 'page' : null,
+          onclick: function () {
+            if (!estado.bandeja) return;
+            var destino = '#/b/' + enc(estado.bandeja.id) + '/' + c.id;
+            if (location.hash === destino) { cerrarMenu(); cargarLista(true); } else location.hash = destino;
+          }
+        }, [icono(c.icono), el('span', { text: c.nombre }), num])
+      ]));
+    });
+  }
+
+  function recargarBandejas() {
+    return api('/api/bandejas').then(function (d) {
+      estado.bandejas = d.bandejas || [];
+      if (estado.bandeja) estado.bandeja = buscarBandeja(estado.bandeja.id) || estado.bandejas[0] || null;
+      pintarSelector();
+      pintarCarpetas();
+    }).catch(function () { /* se mantiene lo anterior */ });
+  }
+
+  // ------------------------------------------------------------------- la lista
+
+  function pintarEstadoLista(texto, esError) {
+    var caja = $('estadoLista');
+    caja.replaceChildren();
+    if (!texto) return;
+    caja.appendChild(el('div', { class: esError ? 'mc-vacio' : 'mc-cargando', text: texto }));
+    if (esError) {
+      caja.appendChild(el('div', { class: 'mc-mas' }, [
+        el('button', { type: 'button', class: 'mc-btn', text: 'Reintentar', onclick: function () { cargarLista(true); } })
+      ]));
+    }
+  }
+
+  function cargarLista(reiniciar) {
+    var b = estado.bandeja;
+    if (!b) return;
+    var token = ++estado.pedidoLista;
+    if (reiniciar && !estado.hilos.length) {
+      $('hilos').replaceChildren();
+      pintarEstadoLista('Cargando…');
+    }
+    pintarTituloLista();
+    var ultimo = estado.hilos[estado.hilos.length - 1];
+    var params = 'bandeja=' + enc(b.id) + '&carpeta=' + enc(estado.carpeta) +
+      (estado.q ? '&q=' + enc(estado.q) : '') +
+      (!reiniciar && ultimo ? '&despues=' + enc(ultimo.id) : '');
+    $('btnMas').disabled = true;
+    api('/api/hilos?' + params).then(function (d) {
+      if (token !== estado.pedidoLista) return;
+      estado.hilos = reiniciar ? d.hilos : estado.hilos.concat(d.hilos);
+      estado.hayMas = !!d.hay_mas;
+      pintarLista();
+    }).catch(function (e) {
+      if (token !== estado.pedidoLista) return;
+      if (estado.hilos.length) toast(e.message, true);
+      else pintarEstadoLista(e.message, true);
+    }).finally(function () {
+      $('btnMas').disabled = false;
+    });
+  }
+
+  function pintarTituloLista() {
+    $('tituloCarpeta').textContent = estado.q ? 'Resultados' : nombreCarpeta(estado.carpeta);
+    $('subLista').textContent = estado.q
+      ? '«' + estado.q + '» en ' + nombreCarpeta(estado.carpeta) + '. Los correos de hace menos de un minuto pueden no aparecer todavía.'
+      : (estado.bandeja ? estado.bandeja.direccion : '');
+    $('q').placeholder = 'Buscar en ' + nombreCarpeta(estado.carpeta);
+  }
+
+  function pintarLista() {
+    pintarTituloLista();
+    var ul = $('hilos');
+    ul.replaceChildren();
+    estado.hilos.forEach(function (h) { ul.appendChild(itemHilo(h)); });
+    if (!estado.hilos.length) {
+      pintarEstadoLista(estado.q ? 'No hay resultados.' : 'No hay correos en ' + nombreCarpeta(estado.carpeta) + '.');
+    } else {
+      pintarEstadoLista('');
+    }
+    $('btnMas').hidden = !estado.hayMas;
+  }
+
+  function itemHilo(h) {
+    var noLeido = !h.read;
+    var de = estado.carpeta === 'sent'
+      ? 'Para: ' + (h.to || []).map(nombreCorto).join(', ')
+      : nombreCorto(h.from);
+    var asunto = h.subject || '(Sin asunto)';
+    var boton = el('button', {
+      type: 'button',
+      class: 'mc-item' + (noLeido ? ' no-leido' : '') + (h.id === estado.hiloId ? ' activo' : ''),
+      'data-id': h.id,
+      'aria-label': (noLeido ? 'No leído. ' : '') + (de || '') + '. ' + asunto,
+      onclick: function () {
+        estado.vinoDeLista = true;
+        location.hash = '#/b/' + enc(estado.bandeja.id) + '/h/' + enc(h.id);
+      }
+    }, [
+      el('span', { class: 'mc-punto', 'aria-hidden': 'true' }),
+      el('span', { class: 'mc-de', text: de || '(Sin remitente)' }),
+      el('span', { class: 'mc-fecha', text: fechaCorta(h.received_at) }),
+      el('span', { class: 'mc-asunto' }, [
+        h.has_attachment ? icono('i-clip') : null,
+        el('span', { class: 'mc-asunto-texto', text: asunto }),
+        h.email_count > 1 ? el('span', { class: 'mc-cuenta', text: String(h.email_count) }) : null
+      ])
+    ]);
+    return el('li', null, [boton]);
+  }
+
+  function actualizarItem(id, cambios) {
+    estado.hilos.forEach(function (h) { if (h.id === id) Object.assign(h, cambios); });
+    if (estado.vista !== 'hilo' || window.matchMedia('(min-width: 1000px)').matches) pintarLista();
+  }
+
+  // ------------------------------------------------------------------- un hilo
+
+  function abrirHilo(id) {
+    estado.hiloId = id;
+    var token = ++estado.pedidoHilo;
+    $('hiloAsunto').textContent = '';
+    $('hiloInfo').textContent = '';
+    $('mensajes').replaceChildren(el('div', { class: 'mc-cargando', text: 'Cargando…' }));
+    ['btnEntrada', 'btnArchivar', 'btnSpam', 'btnPapelera', 'btnNoLeido'].forEach(function (b) { $(b).hidden = true; });
+    Array.prototype.forEach.call(document.querySelectorAll('.mc-item'), function (n) {
+      n.classList.toggle('activo', n.getAttribute('data-id') === id);
+    });
+    api('/api/hilo?bandeja=' + enc(estado.bandeja.id) + '&id=' + enc(id)).then(function (d) {
+      if (token !== estado.pedidoHilo) return;
+      estado.hilo = d.hilo;
+      estado.correos = d.correos || [];
+      pintarHilo(d);
+      if (d.hilo && !d.hilo.read) marcarLeido(true, true);
+    }).catch(function (e) {
+      if (token !== estado.pedidoHilo) return;
+      $('mensajes').replaceChildren(
+        el('div', { class: 'mc-vacio', text: e.message }),
+        el('div', { class: 'mc-mas' }, [el('button', { type: 'button', class: 'mc-btn', text: 'Reintentar', onclick: function () { abrirHilo(id); } })])
+      );
+    });
+  }
+
+  function pintarHilo(d) {
+    var h = d.hilo || {};
+    $('hiloAsunto').textContent = h.subject || '(Sin asunto)';
+    var n = estado.correos.length;
+    $('hiloInfo').textContent = n + (n === 1 ? ' mensaje' : ' mensajes') + ' · ' + nombreCarpeta(h.folder) +
+      (d.incompleto ? ' · Se muestran los primeros ' + n : '');
+
+    var f = h.folder;
+    $('btnEntrada').hidden = !(f === 'archive' || f === 'spam' || f === 'trash');
+    var textoEntrada = f === 'spam' ? 'No es spam' : (f === 'trash' ? 'Restaurar' : 'A Entrada');
+    $('btnEntrada').querySelector('.mc-txt').textContent = textoEntrada;
+    $('btnEntrada').setAttribute('aria-label', textoEntrada === 'A Entrada' ? 'Mover a Entrada' : textoEntrada);
+    $('btnEntrada').title = $('btnEntrada').getAttribute('aria-label');
+    $('btnArchivar').hidden = !(f === 'inbox' || f === 'sent');
+    $('btnSpam').hidden = !(f === 'inbox' || f === 'archive');
+    $('btnPapelera').hidden = f === 'trash';
+    $('btnNoLeido').hidden = false;
+
+    var cont = $('mensajes');
+    cont.replaceChildren();
+    estado.correos.forEach(function (c) { cont.appendChild(tarjetaCorreo(c)); });
+    if (!n) cont.appendChild(el('div', { class: 'mc-vacio', text: 'Esta conversación no tiene mensajes.' }));
+  }
+
+  function destinatariosTexto(c) {
+    var partes = [];
+    if (c.to && c.to.length) partes.push('Para: ' + c.to.join(', '));
+    if (c.cc && c.cc.length) partes.push('CC: ' + c.cc.join(', '));
+    if (c.bcc && c.bcc.length) partes.push('CCO: ' + c.bcc.join(', '));
+    return partes.join(' · ');
+  }
+
+  function respuestaPara(c) {
+    if (c.direction === 'outbound') return (c.to || []).slice();
+    return (c.reply_to && c.reply_to.length ? c.reply_to : [c.from]).slice();
+  }
+
+  function respuestaTodos(c) {
+    var propia = estado.bandeja ? estado.bandeja.direccion.toLowerCase() : '';
+    var vistos = {};
+    var lista = [];
+    respuestaPara(c).concat(c.to || [], c.cc || []).forEach(function (x) {
+      var a = direccion(x).toLowerCase();
+      if (!a || a === propia || vistos[a]) return;
+      vistos[a] = true;
+      lista.push(x);
+    });
+    return lista;
+  }
+
+  function tarjetaCorreo(c) {
+    var saliente = c.direction === 'outbound';
+    var nombre = nombreCorto(c.from);
+    var dir = direccion(c.from);
+    var caja = el('article', { class: 'mc-mensaje' + (saliente ? ' saliente' : '') }, [
+      el('div', { class: 'mc-mensaje-cab' }, [
+        el('div', { class: 'mc-mensaje-de' }, [
+          saliente ? 'Tú' : (nombre || dir || '(Sin remitente)'),
+          saliente || (nombre && nombre !== dir) ? el('span', { class: 'mc-mensaje-dir', text: dir }) : null
+        ]),
+        el('div', { class: 'mc-mensaje-fecha', text: fechaLarga(c.received_at) }),
+        el('div', { class: 'mc-mensaje-dest', text: destinatariosTexto(c) })
+      ])
+    ]);
+    var marco = crearMarco(c, false);
+    caja.appendChild(marco.iframe);
+
+    if (marco.remotas) {
+      var barra = el('div', { class: 'mc-imagenes' }, [
+        el('span', { text: 'Imágenes remotas bloqueadas para proteger tu privacidad.' })
+      ]);
+      barra.appendChild(el('button', {
+        type: 'button', class: 'mc-btn', onclick: function () {
+          var nuevo = crearMarco(c, true);
+          caja.replaceChild(nuevo.iframe, marco.iframe);
+          marco = nuevo;
+          barra.remove();
+        }
+      }, [icono('i-imagen'), 'Cargar imágenes']));
+      caja.appendChild(barra);
+    }
+
+    if (c.attachments && c.attachments.length) {
+      var adj = el('div', { class: 'mc-adjuntos' });
+      c.attachments.forEach(function (a) {
+        adj.appendChild(el('a', {
+          class: 'mc-adjunto',
+          href: '/api/adjunto?correo=' + enc(c.id) + '&id=' + enc(a.id) + '&dir=' + (saliente ? 'outbound' : 'inbound'),
+          target: '_blank',
+          rel: 'noopener noreferrer'
+        }, [icono('i-clip'), el('span', { text: a.filename || 'adjunto' }), el('small', { text: tamano(a.size) })]));
+      });
+      caja.appendChild(adj);
+    }
+
+    var acciones = el('div', { class: 'mc-acciones' }, [
+      el('button', { type: 'button', class: 'mc-btn', onclick: function () { abrirRedaccion('responder', c); } }, [icono('i-responder'), 'Responder'])
+    ]);
+    if (respuestaTodos(c).length > respuestaPara(c).length) {
+      acciones.appendChild(el('button', {
+        type: 'button', class: 'mc-btn', 'aria-label': 'Responder a todos', title: 'Responder a todos',
+        onclick: function () { abrirRedaccion('responder_todos', c); }
+      }, [icono('i-responder-todos'), 'A todos']));
+    }
+    acciones.appendChild(el('button', { type: 'button', class: 'mc-btn', onclick: function () { abrirRedaccion('reenviar', c); } }, [icono('i-reenviar'), 'Reenviar']));
+    caja.appendChild(acciones);
+    return caja;
+  }
+
+  function volverALista() {
+    if (estado.vinoDeLista && history.length > 1) {
+      history.back();
+    } else {
+      location.replace(rutaLista());
+    }
+  }
+
+  function cambiarHilo(datos, mensajeOk, volver) {
+    var id = estado.hiloId;
+    datos.bandeja = estado.bandeja.id;
+    datos.id = id;
+    return api('/api/hilo/estado', { metodo: 'POST', datos: datos }).then(function () {
+      if (mensajeOk) toast(mensajeOk);
+      // Si cambió de carpeta, ya no pertenece a la lista que se estaba viendo.
+      if (datos.carpeta) estado.hilos = estado.hilos.filter(function (h) { return h.id !== id; });
+      if (volver) volverALista();
+      recargarBandejas();
+    }).catch(function (e) { toast(e.message, true); });
+  }
+
+  function marcarLeido(leido, silencioso) {
+    var id = estado.hiloId;
+    return cambiarHilo({ leido: leido }, silencioso ? null : (leido ? 'Marcado como leído.' : 'Marcado como no leído.'), !leido)
+      .then(function () {
+        if (estado.hilo) estado.hilo.read = leido;
+        actualizarItem(id, { read: leido });
+      });
+  }
+
+  // ------------------------------------------------------------------- redactar
+
+  function abrirRedaccion(modo, correo) {
+    var r = { modo: modo, correo: correo || null, clave: nuevaClave() };
+    estado.redaccion = r;
+    $('redTitulo').textContent = TITULOS_REDACCION[modo];
+    var esRespuesta = modo === 'responder' || modo === 'responder_todos';
+    var para = $('redPara');
+    para.readOnly = esRespuesta;
+    para.value = esRespuesta ? (modo === 'responder' ? respuestaPara(correo) : respuestaTodos(correo)).join(', ') : '';
+    $('redCc').value = '';
+    $('redCco').value = '';
+    var asunto = (correo && (correo.subject || (estado.hilo && estado.hilo.subject))) || '';
+    if (modo === 'nuevo') $('redAsunto').value = '';
+    else if (modo === 'reenviar') $('redAsunto').value = /^(fwd?|rv):/i.test(asunto) ? asunto : 'Fwd: ' + asunto;
+    else $('redAsunto').value = /^re:/i.test(asunto) ? asunto : 'Re: ' + asunto;
+    $('redMensaje').value = '';
+    $('redFirma').checked = true;
+    $('redCita').checked = true;
+    $('redCitaLbl').hidden = !esRespuesta;
+    var nota = $('redNota');
+    if (esRespuesta) {
+      nota.textContent = 'Resend envía la respuesta a ' + (modo === 'responder' ? 'esta dirección' : 'estas direcciones') +
+        ' y la deja en el mismo hilo. Para sumar a alguien, usa CC o CCO.';
+      nota.hidden = false;
+    } else if (modo === 'reenviar') {
+      nota.textContent = 'El mensaje original y sus adjuntos van incluidos debajo de lo que escribas.';
+      nota.hidden = false;
+    } else {
+      nota.hidden = true;
+    }
+    $('btnEnviar').disabled = false;
+    $('redactar').hidden = false;
+    document.body.style.overflow = 'hidden';
+    setTimeout(function () { (esRespuesta ? $('redMensaje') : para).focus(); }, 50);
+  }
+
+  function cerrarRedaccion(forzar) {
+    if (!forzar && $('redMensaje').value.trim() && !window.confirm('¿Descartar este correo?')) return;
+    $('redactar').hidden = true;
+    document.body.style.overflow = '';
+    estado.redaccion = null;
+  }
+
+  function enviarRedaccion(ev) {
+    ev.preventDefault();
+    var r = estado.redaccion;
+    if (!r || !estado.bandeja) return;
+    var c = r.correo;
+    var datos = {
+      bandeja: estado.bandeja.id,
+      modo: r.modo,
+      clave: r.clave,
+      para: r.modo === 'nuevo' || r.modo === 'reenviar' ? $('redPara').value : '',
+      cc: $('redCc').value,
+      cco: $('redCco').value,
+      asunto: $('redAsunto').value,
+      mensaje: $('redMensaje').value,
+      firma: $('redFirma').checked
+    };
+    if (!datos.mensaje.trim()) { toast('Escribe un mensaje.', true); $('redMensaje').focus(); return; }
+    if (c) {
+      datos.hilo = estado.hiloId;
+      datos.correo = c.id;
+      if ((r.modo === 'responder' || r.modo === 'responder_todos') && $('redCita').checked) {
+        datos.cita = { encabezado: 'El ' + fechaLarga(c.received_at) + ', ' + (c.from || '') + ' escribió:', texto: textoPlano(c) };
+      }
+    }
+    var boton = $('btnEnviar');
+    boton.disabled = true;
+    boton.lastChild.textContent = 'Enviando…';
+    api('/api/enviar', { metodo: 'POST', datos: datos }).then(function () {
+      toast('Enviado.');
+      cerrarRedaccion(true);
+      cargarUso();
+      if (c && estado.vista === 'hilo' && estado.hiloId) abrirHilo(estado.hiloId);
+      else if (estado.vista === 'lista') cargarLista(true);
+    }).catch(function (e) {
+      toast(e.message, true);
+      // Si hubo respuesta del servidor, el envío no salió: la próxima vez es un intento nuevo.
+      // Si se cortó la conexión, se reusa la misma clave para no enviarlo dos veces.
+      if (e.estado !== 0) r.clave = nuevaClave();
+    }).finally(function () {
+      boton.disabled = false;
+      boton.lastChild.textContent = 'Enviar';
+    });
+  }
+
+  // ---------------------------------------------------------------------- uso
+
+  function cargarUso() {
+    return api('/api/uso').then(pintarUso).catch(function () {
+      pintarUso({ fuente: 'ninguna', usados: null });
+    });
+  }
+
+  function detalleUso(u) {
+    if (u.fuente === 'api') {
+      var base = u.limite == null
+        ? 'Tu plan de Resend no tiene límite diario. Hoy: ' + u.usados + ' correos.'
+        : 'Hoy van ' + u.usados + ' de ' + u.limite + ' correos del plan gratuito de Resend';
+      return base + ' (' + u.enviados + ' enviados y ' + u.recibidos + ' recibidos). Se reinicia a las ' +
+        horaColombia(u.reinicia) + ', hora de Colombia.';
+    }
+    if (u.fuente === 'cabecera') {
+      return 'Dato aproximado: ' + u.usados + ' correos enviados hoy (no incluye los recibidos). Se reinicia a las ' +
+        horaColombia(u.reinicia) + ', hora de Colombia.';
+    }
+    return 'Resend no informó el uso de hoy. Puedes verlo en resend.com/settings/usage.';
+  }
+
+  function pintarUso(u) {
+    estado.uso = u;
+    var pastilla = $('uso');
+    var texto = u.usados == null ? 'Uso: —' : 'Hoy ' + u.usados + (u.limite ? '/' + u.limite : '');
+    pastilla.replaceChildren(el('i'), el('span', { text: texto }));
+    var pct = u.usados != null && u.limite ? u.usados / u.limite : 0;
+    pastilla.classList.toggle('alerta', pct >= 0.7 && pct < 0.9);
+    pastilla.classList.toggle('peligro', pct >= 0.9);
+    pastilla.title = detalleUso(u);
+    pastilla.setAttribute('aria-label', detalleUso(u));
+    $('detalleUso').textContent = detalleUso(u);
+  }
+
+  // ------------------------------------------------------------------ ajustes
+
+  function previaFirma() {
+    var caja = $('previaFirma');
+    caja.replaceChildren();
+    var nombre = $('fNombre').value.trim();
+    var cargo = $('fCargo').value.trim();
+    var web = $('fWeb').value.trim();
+    var wa = $('fWhatsapp').value.trim();
+    caja.appendChild(el('div', { class: 'mc-previa-linea' }));
+    if (nombre) caja.appendChild(el('div', { class: 'n', text: nombre }));
+    if (cargo) caja.appendChild(el('div', { text: cargo }));
+    caja.appendChild(el('div', { class: 'e', text: 'MOTOR ADVERTISING' }));
+    var enlaces = [];
+    if (web) enlaces.push(web.replace(/^https?:\/\//i, '').replace(/\/$/, ''));
+    if (wa) enlaces.push(/^\+?[\d\s()-]{8,}$/.test(wa) ? wa : 'WhatsApp');
+    if (enlaces.length) caja.appendChild(el('div', { class: 'l', text: enlaces.join('  ·  ') }));
+  }
+
+  function cargarAjustes() {
+    $('estadoAvisos').textContent = estado.avisos
+      ? 'Activados: cada correo nuevo genera un aviso corto a tu Gmail (remitente, asunto y enlace). Cada aviso cuenta para el límite diario. Se desactivan con la variable NOTIFY_ENABLED del Worker.'
+      : 'Desactivados. Se activan con la variable NOTIFY_ENABLED del Worker.';
+    if (estado.uso) $('detalleUso').textContent = detalleUso(estado.uso);
+    api('/api/firma').then(function (d) {
+      var f = d.firma || {};
+      $('fNombre').value = f.nombre || '';
+      $('fCargo').value = f.cargo || '';
+      $('fWeb').value = f.web || '';
+      $('fWhatsapp').value = f.whatsapp || '';
+      previaFirma();
+    }).catch(function (e) { toast(e.message, true); });
+  }
+
+  function guardarFirma(ev) {
+    ev.preventDefault();
+    var boton = $('btnGuardarFirma');
+    boton.disabled = true;
+    api('/api/firma', {
+      metodo: 'POST',
+      datos: { nombre: $('fNombre').value, cargo: $('fCargo').value, web: $('fWeb').value, whatsapp: $('fWhatsapp').value }
+    }).then(function (d) {
+      $('fWeb').value = d.firma.web || '';
+      previaFirma();
+      toast('Firma guardada.');
+    }).catch(function (e) { toast(e.message, true); }).finally(function () { boton.disabled = false; });
+  }
+
+  // ------------------------------------------------------------------- inicio
+
+  function enlazar() {
+    $('btnMenu').addEventListener('click', function () {
+      if ($('nav').classList.contains('abierto')) cerrarMenu(); else abrirMenu();
+    });
+    $('velo').addEventListener('click', cerrarMenu);
+    $('lnkAjustes').addEventListener('click', cerrarMenu);
+    $('selBandeja').addEventListener('change', function () {
+      location.hash = '#/b/' + enc(this.value) + '/inbox';
+    });
+    $('btnSalir').addEventListener('click', function () {
+      api('/api/salir', { metodo: 'POST' }).catch(function () {}).then(function () {
+        location.replace('/admin/correo/?r=' + Date.now());
+      });
+    });
+    $('formBuscar').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      estado.q = $('q').value.trim();
+      estado.hilos = [];
+      if (estado.vista !== 'lista') location.hash = rutaLista();
+      else cargarLista(true);
+    });
+    $('q').addEventListener('search', function () {
+      if (!this.value && estado.q) { estado.q = ''; estado.hilos = []; cargarLista(true); }
+    });
+    $('btnRecargar').addEventListener('click', function () { cargarLista(true); recargarBandejas(); cargarUso(); });
+    $('btnMas').addEventListener('click', function () { cargarLista(false); });
+    $('btnVolver').addEventListener('click', volverALista);
+    $('btnArchivar').addEventListener('click', function () { cambiarHilo({ carpeta: 'archive' }, 'Archivado.', true); });
+    $('btnSpam').addEventListener('click', function () { cambiarHilo({ carpeta: 'spam' }, 'Marcado como spam.', true); });
+    $('btnPapelera').addEventListener('click', function () { cambiarHilo({ carpeta: 'trash' }, 'Enviado a la papelera.', true); });
+    $('btnEntrada').addEventListener('click', function () { cambiarHilo({ carpeta: 'inbox' }, 'Movido a Entrada.', true); });
+    $('btnNoLeido').addEventListener('click', function () { marcarLeido(false, false); });
+    $('fab').addEventListener('click', function () { abrirRedaccion('nuevo', null); });
+    $('btnCerrarRed').addEventListener('click', function () { cerrarRedaccion(false); });
+    $('btnDescartar').addEventListener('click', function () { cerrarRedaccion(false); });
+    $('formRed').addEventListener('submit', enviarRedaccion);
+    $('formFirma').addEventListener('submit', guardarFirma);
+    ['fNombre', 'fCargo', 'fWeb', 'fWhatsapp'].forEach(function (id) { $(id).addEventListener('input', previaFirma); });
+    $('uso').addEventListener('click', function () { if (estado.uso) toast(detalleUso(estado.uso)); });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') {
+        if (!$('redactar').hidden) cerrarRedaccion(false);
+        else cerrarMenu();
+      }
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState !== 'visible' || !estado.bandeja) return;
+      cargarUso();
+      recargarBandejas();
+      if (estado.vista === 'lista') cargarLista(true);
+    });
+  }
+
+  function iniciar() {
+    if (location.search) history.replaceState(null, '', '/admin/correo/' + location.hash);
+    enlazar();
+    if (!window.DOMPurify) {
+      toast('No se pudo cargar el limpiador de HTML; los correos se mostrarán como texto.', true);
+    }
+    api('/api/sesion').then(function (s) {
+      if (!s.autenticado) {
+        irAlAcceso();
+        throw new ErrorPanel('Tu sesión terminó. Vuelve a entrar.', 401);
+      }
+      estado.csrf = s.csrf;
+      estado.avisos = !!s.avisos;
+      cargarUso();
+      return api('/api/bandejas');
+    }).then(function (d) {
+      estado.bandejas = d.bandejas || [];
+      pintarSelector();
+      if (!estado.bandejas.length) {
+        mostrar('lista');
+        $('tituloCarpeta').textContent = 'Sin bandejas';
+        pintarEstadoLista('Todavía no hay bandejas en Resend. Crea comercial@motoradvertising.co en Resend → Inboxes y recarga.');
+        return;
+      }
+      var ruta = leerRuta();
+      if (ruta.vista !== 'ajustes' && !ruta.bandeja) {
+        var guardada = null;
+        try { guardada = localStorage.getItem('mc_bandeja'); } catch (e) { /* nada */ }
+        var b = buscarBandeja(guardada) || estado.bandejas[0];
+        location.replace('#/b/' + enc(b.id) + '/inbox'); // dispara hashchange → aplicarRuta
+      } else {
+        aplicarRuta();
+      }
+    }).catch(function (e) {
+      if (e.estado === 401) return;
+      pintarEstadoLista(e.message, true);
+      $('estadoLista').querySelector('button').onclick = function () { location.reload(); };
+    });
+  }
+
+  iniciar();
+})();

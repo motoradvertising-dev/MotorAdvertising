@@ -1,0 +1,20 @@
+{
+  "name": "motor-correo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Panel privado de correo de Motor Advertising (Cloudflare Worker + Resend Inboxes)",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:local": "wrangler d1 execute motor-correo --local --file schema.sql",
+    "db:remoto": "wrangler d1 execute motor-correo --remote --file schema.sql",
+    "hash": "node tools/hash-password.mjs"
+  },
+  "dependencies": {
+    "resend": "6.41.0"
+  },
+  "devDependencies": {
+    "wrangler": "4.170.0"
+  }
+}
