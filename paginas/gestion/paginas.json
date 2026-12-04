@@ -1,6 +1,6 @@
 {
- "generado": "2026-12-04T09:58:04.272Z",
- "commit": "0b5ba32",
+ "generado": "2026-12-04T10:28:35.520Z",
+ "commit": "0c8d4a5",
  "repo": "motoradvertising-dev/MotorAdvertising",
  "paginas": [
   {
@@ -27,8 +27,8 @@
    "titulo": "Propuesta · Motor Advertising",
    "grupo": "sitio",
    "creada": "2026-10-23T01:33:17-05:00",
-   "actualizada": "2026-12-03T04:36:03-05:00",
-   "num_versiones": 3
+   "actualizada": "2026-12-04T05:28:07-05:00",
+   "num_versiones": 4
   },
   {
    "slug": "gestion/version",
@@ -36,8 +36,8 @@
    "titulo": "Versión anterior | Motor Advertising",
    "grupo": "administracion",
    "creada": "2026-10-22T13:50:04-05:00",
-   "actualizada": "2026-12-03T03:22:09-05:00",
-   "num_versiones": 2
+   "actualizada": "2026-12-04T05:28:07-05:00",
+   "num_versiones": 3
   },
   {
    "slug": "propuestarenueva",
@@ -162,7 +162,7 @@
    "titulo": "Perfil de usuario | Motor Advertising",
    "grupo": "administracion",
    "creada": "2026-07-21T23:42:37-05:00",
-   "actualizada": "2026-12-04T04:57:43-05:00",
+   "actualizada": "2026-12-04T05:28:07-05:00",
    "num_versiones": 10
   },
   {
@@ -171,7 +171,7 @@
    "titulo": "Mi panel · Gestión | Motor Advertising",
    "grupo": "administracion",
    "creada": "2026-07-12T00:38:10-05:00",
-   "actualizada": "2026-12-04T04:57:43-05:00",
+   "actualizada": "2026-12-04T05:28:07-05:00",
    "num_versiones": 13
   },
   {
@@ -180,7 +180,7 @@
    "titulo": "Mi Panel | Motor Advertising",
    "grupo": "cuenta",
    "creada": "2026-07-12T00:38:10-05:00",
-   "actualizada": "2026-12-04T04:57:43-05:00",
+   "actualizada": "2026-12-04T05:28:07-05:00",
    "num_versiones": 12
   },
   {
@@ -189,7 +189,7 @@
    "titulo": "Motor Advertising | Iniciar sesión",
    "grupo": "cuenta",
    "creada": "2026-07-11T19:52:52-05:00",
-   "actualizada": "2026-12-04T04:57:43-05:00",
+   "actualizada": "2026-12-04T05:28:07-05:00",
    "num_versiones": 11
   },
   {
@@ -198,7 +198,7 @@
    "titulo": "Motor Advertising | Planes",
    "grupo": "sitio",
    "creada": "2026-07-11T19:52:52-05:00",
-   "actualizada": "2026-12-04T04:57:43-05:00",
+   "actualizada": "2026-12-04T05:28:07-05:00",
    "num_versiones": 11
   },
   {
@@ -502,7 +502,7 @@
    "titulo": "Motor Advertising | Servicios",
    "grupo": "sitio",
    "creada": "2026-03-24T17:25:46-05:00",
-   "actualizada": "2026-12-04T04:57:43-05:00",
+   "actualizada": "2026-12-04T05:28:07-05:00",
    "num_versiones": 17
   },
   {
@@ -520,7 +520,7 @@
    "titulo": "Motor Advertising | Paid Media Dashboard",
    "grupo": "sitio",
    "creada": "2026-03-12T01:33:13-05:00",
-   "actualizada": "2026-12-04T04:57:43-05:00",
+   "actualizada": "2026-12-04T05:28:07-05:00",
    "num_versiones": 20
   },
   {
