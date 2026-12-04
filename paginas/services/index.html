@@ -124,17 +124,14 @@
     .typing-dots span:nth-child(3){animation-delay:.3s;}
     @keyframes typingBounce{0%,100%{transform:translateY(0);}50%{transform:translateY(-4px);}}
 
-    /* ===== SECTION 5: Video Player ===== */
+    /* ===== SECTION 5: Video (se reproduce solo y sin sonido) ===== */
     .video-player-wrap{position:relative;border-radius:12px;overflow:hidden;background:#0a0a0a;border:1px solid var(--glass-border);aspect-ratio:16/9;}
-    .video-placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:linear-gradient(135deg,#0a0a0a 0%,#111 100%);}
-    .video-placeholder i{font-size:3rem;color:var(--text-secondary);opacity:.5;}
-    .video-placeholder span{color:var(--text-secondary);font-size:.85rem;}
-    .play-btn-wrap{width:80px;height:80px;border-radius:50%;border:2px solid var(--accent-color);display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;transition:all .3s;}
-    .play-btn-wrap::after{content:'';position:absolute;inset:-8px;border-radius:50%;border:1px solid var(--accent-color);opacity:.3;animation:playPulse 2s ease-in-out infinite;}
-    @keyframes playPulse{0%,100%{transform:scale(1);opacity:.3;}50%{transform:scale(1.15);opacity:0;}}
-    .play-btn-wrap i{font-size:1.8rem;color:var(--accent-color);margin-left:4px;}
-    .video-progress{position:absolute;bottom:0;left:0;right:0;height:4px;background:rgba(255,255,255,.1);}
-    .video-progress-fill{height:100%;width:35%;background:var(--accent-color);border-radius:2px;}
+    .svc-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;}
+    .video-toggle{position:absolute;right:14px;bottom:14px;z-index:2;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.55);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:.8;transition:opacity .3s,background-color .3s,border-color .3s;}
+    .video-toggle:hover,.video-toggle:focus-visible{opacity:1;background:var(--accent-color);border-color:var(--accent-color);}
+    .video-toggle:focus-visible{outline:2px solid #fff;outline-offset:2px;}
+    .video-toggle i{font-size:.95rem;line-height:1;}
+    .video-toggle .fa-play{margin-left:3px;}
     .video-badges{display:flex;gap:12px;margin-top:20px;flex-wrap:wrap;}
     .video-badge{padding:8px 18px;border-radius:20px;border:1px solid var(--glass-border);background:var(--glass-bg);font-size:.75rem;color:var(--text-secondary);font-weight:500;transition:all .3s;}
     .video-badge:hover{border-color:var(--accent-color);color:var(--text-primary);}
@@ -175,6 +172,7 @@
         .benefits-grid{grid-template-columns:1fr;}
         .calendar-wrap{overflow-x:auto;}
         .metrics-row{flex-direction:column;align-items:center;}
+        .video-toggle{right:10px;bottom:10px;}
     }
     </style>
 </head>
@@ -346,12 +344,15 @@
             </div>
             <div class="anim-in from-left from-scale">
                 <div class="video-player-wrap">
-                    <div class="video-placeholder">
-                        <i class="fas fa-camera-retro"></i>
-                        <div class="play-btn-wrap"><i class="fas fa-play"></i></div>
-                        <span data-i18n="svc_video_placeholder">[Insertar video de showreel aquí]</span>
-                    </div>
-                    <div class="video-progress"><div class="video-progress-fill"></div></div>
+                    <!-- Se reproduce solo y sin sonido. Es la versión que arma Cloudinary sin audio
+                         (ac_none) y con calidad automática (q_auto): 3,5 MB en vez de los 70 MB del
+                         archivo original. El script de abajo pone el src cuando la sección se acerca
+                         a la pantalla y lo pausa cuando sale. El póster es el primer cuadro (so_0). -->
+                    <video class="svc-video" id="svc-video" muted loop playsinline preload="none" disablepictureinpicture disableremoteplayback
+                        poster="https://res.cloudinary.com/dhw9jix2n/video/upload/so_0,w_1280,q_auto/v1796375400/Kitchen_Re_Design_humyii.jpg"
+                        data-src="https://res.cloudinary.com/dhw9jix2n/video/upload/ac_none,q_auto/v1796375400/Kitchen_Re_Design_humyii.mp4"
+                        aria-label="Muestra de producción audiovisual: recorrido por una cocina"></video>
+                    <button type="button" class="video-toggle" id="svc-video-btn" aria-label="Reproducir el video"><i class="fas fa-play" aria-hidden="true"></i></button>
                 </div>
                 <div class="video-badges">
                     <span class="video-badge"><i class="fas fa-palette" style="margin-right:6px;color:var(--accent-color)"></i><span data-i18n="svc_badge_arte">Dirección de Arte</span></span>
@@ -664,6 +665,45 @@
     msgs.forEach((m,i)=>{setTimeout(()=>{m.classList.add('visible');},parseInt(m.dataset.delay)+i*200);});
     chatObs.unobserve(card);}});},{threshold:.3});
     document.querySelectorAll('.chat-card').forEach(c=>chatObs.observe(c));
+
+    /* ===== SECTION 5: VIDEO DE AUDIOVISUAL ===== */
+    // Se reproduce solo y sin sonido. El archivo se pide recién cuando la sección se acerca a la
+    // pantalla y el video se pausa cuando sale (ahorra datos del visitante y ancho de banda de Cloudinary).
+    // El botón lo pausa (un video que se mueve sin parar debe poder detenerse) y sirve para iniciarlo
+    // donde el navegador no deja reproducir solo, como el iPhone en modo de bajo consumo.
+    // No depende de prefers-reduced-motion: se pidió que arranque solo; quien quiera lo pausa.
+    (function(){
+        const v=document.getElementById('svc-video'),btn=document.getElementById('svc-video-btn');
+        if(!v||!btn)return;
+        const icono=btn.querySelector('i');
+        const TXT={
+            es:{video:'Muestra de producción audiovisual: recorrido por una cocina',pausar:'Pausar el video',reproducir:'Reproducir el video'},
+            en:{video:'Audiovisual production sample: a kitchen walkthrough',pausar:'Pause the video',reproducir:'Play the video'}
+        };
+        let cargado=false,pausaManual=false;
+        v.muted=true;
+        const pintar=()=>{
+            const t=TXT[document.documentElement.lang]||TXT.es;
+            icono.className='fas '+(v.paused?'fa-play':'fa-pause');
+            btn.setAttribute('aria-label',v.paused?t.reproducir:t.pausar);
+            v.setAttribute('aria-label',t.video);
+        };
+        const reproducir=()=>{
+            if(!cargado){cargado=true;v.src=v.dataset.src;}
+            const p=v.play();
+            if(p&&p.catch)p.catch(pintar); // no lo dejaron arrancar solo: queda el botón de reproducir
+        };
+        v.addEventListener('play',pintar);
+        v.addEventListener('pause',pintar);
+        btn.addEventListener('click',()=>{if(v.paused){pausaManual=false;reproducir();}else{pausaManual=true;v.pause();}});
+        // script.js cambia <html lang> al elegir el idioma: así se traducen el botón y la descripción.
+        new MutationObserver(pintar).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+        new IntersectionObserver(es=>{es.forEach(e=>{
+            if(e.isIntersecting){if(!pausaManual)reproducir();}
+            else if(!v.paused)v.pause();
+        });},{rootMargin:'50% 0px'}).observe(v);
+        pintar();
+    })();
 
     /* ===== SECTION 6: CRM FLOW DIAGRAM ===== */
     const flowSteps=[
