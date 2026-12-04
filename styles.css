@@ -4689,6 +4689,9 @@ footer {
 
 .nav-profile-btn.is-logged {
     background: linear-gradient(135deg, var(--accent-color), #0e7490);
+    /* El degradado cubre también el borde transparente: si no, se repite debajo
+       de él y deja dos destellos claros arriba y a la izquierda del círculo. */
+    background-origin: border-box;
     border-color: transparent;
 }
 
