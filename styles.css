@@ -4182,7 +4182,9 @@ footer {
 
 @media (max-width: 768px) {
     .testimonial-card {
-        min-width: 100%;
+        /* Una tarjeta por vista que ocupa justo el ancho visible (márgenes incluidos):
+           con min-width:100% + márgenes cada paso se corría 10 px y se cortaba el borde. */
+        flex: 0 0 calc(100% - 10px);
         margin: 0 5px;
     }
     .testimonial-arrow {

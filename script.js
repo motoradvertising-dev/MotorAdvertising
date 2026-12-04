@@ -2340,33 +2340,62 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!track || !dotsContainer) return;
 
         const cards = track.querySelectorAll('.testimonial-card');
-        const isMobile = window.innerWidth < 768;
-        const cardsPerView = isMobile ? 1 : 2;
-        const totalPages = Math.ceil(cards.length / cardsPerView);
+        if (!cards.length) return;
+        // Cuántas tarjetas caben se mide en pantalla y se recalcula si cambia el ancho.
+        // Antes se decidía una sola vez con window.innerWidth al cargar: si el celular lo
+        // informaba como de escritorio (navegador de Instagram/Facebook, cargar en horizontal
+        // y girar...) quedaban 2 páginas y solo se podía llegar al segundo testimonio.
+        let cardsPerView = 1;
+        let totalPages = 0;
         let currentPage = 0;
 
-        // Create dots
-        for (let i = 0; i < totalPages; i++) {
-            const dot = document.createElement('div');
-            dot.classList.add('dot');
-            if (i === 0) dot.classList.add('active');
-            dot.addEventListener('click', () => goToPage(i));
-            dotsContainer.appendChild(dot);
+        function medirPorVista() {
+            const c = cards[0];
+            const cs = getComputedStyle(c);
+            const ancho = c.offsetWidth + parseFloat(cs.marginLeft) + parseFloat(cs.marginRight);
+            const visible = track.parentElement.clientWidth;
+            return ancho > 0 && visible > 0 ? Math.max(1, Math.round(visible / ancho)) : 1;
+        }
+
+        function pintarPuntos() {
+            dotsContainer.innerHTML = '';
+            for (let i = 0; i < totalPages; i++) {
+                const dot = document.createElement('div');
+                dot.classList.add('dot');
+                dot.addEventListener('click', () => goToPage(i));
+                dotsContainer.appendChild(dot);
+            }
         }
 
         function goToPage(index) {
-            currentPage = index;
-            const offset = isMobile ? currentPage * 100 : currentPage * 100;
-            track.style.transform = `translateX(-${offset}%)`;
+            currentPage = Math.max(0, Math.min(index, totalPages - 1));
+            track.style.transform = `translateX(-${currentPage * 100}%)`;
             dotsContainer.querySelectorAll('.dot').forEach((d, i) => {
                 d.classList.toggle('active', i === currentPage);
             });
         }
 
+        function ajustar() {
+            const porVista = medirPorVista();
+            const paginas = Math.ceil(cards.length / porVista);
+            if (porVista === cardsPerView && paginas === totalPages) return;
+            const primera = currentPage * cardsPerView; // seguir mostrando la misma tarjeta
+            cardsPerView = porVista;
+            totalPages = paginas;
+            pintarPuntos();
+            goToPage(Math.floor(primera / cardsPerView));
+        }
+
+        ajustar();
+        if ('ResizeObserver' in window) new ResizeObserver(ajustar).observe(track.parentElement);
+        else window.addEventListener('resize', ajustar);
+
         if (arrowLeft) arrowLeft.addEventListener('click', () => {
+            ajustar();
             goToPage(currentPage > 0 ? currentPage - 1 : totalPages - 1);
         });
         if (arrowRight) arrowRight.addEventListener('click', () => {
+            ajustar();
             goToPage(currentPage < totalPages - 1 ? currentPage + 1 : 0);
         });
 
@@ -2375,8 +2404,9 @@ document.addEventListener("DOMContentLoaded", () => {
         track.addEventListener('touchstart', (e) => { startX = e.touches[0].clientX; }, { passive: true });
         track.addEventListener('touchend', (e) => {
             const diff = startX - e.changedTouches[0].clientX;
-            if (diff > 50) goToPage(Math.min(currentPage + 1, totalPages - 1));
-            if (diff < -50) goToPage(Math.max(currentPage - 1, 0));
+            if (Math.abs(diff) > 50) ajustar();
+            if (diff > 50) goToPage(currentPage + 1);
+            if (diff < -50) goToPage(currentPage - 1);
         }, { passive: true });
     });
 })();
