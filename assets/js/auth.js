@@ -169,27 +169,26 @@
                     '<span class="nav-profile-email">' + esc(user.email || '') + '</span>' +
                 '</div>' +
                 '<a href="/paginas/perfil/" class="nav-profile-item" id="nav-profile-panel"><i class="fas fa-gauge-high"></i> Mi panel</a>' +
-                '<a href="/paginas/planes/" class="nav-profile-item"><i class="fas fa-layer-group"></i> Ver planes</a>' +
                 '<button type="button" class="nav-profile-item nav-profile-logout" id="nav-profile-logout"><i class="fas fa-arrow-right-from-bracket"></i> Cerrar sesión</button>';
 
             // Para el superadmin, su panel ES la Gestión de usuarios (una sola
             // página): "Mi panel" lo lleva allí. Si hace clic antes de que llegue
             // el perfil, /paginas/perfil/ también lo redirige a Gestión.
-            // El superadmin también ve "Correo" (debajo de "Ver planes"): el panel
+            // El superadmin también ve "Correo" (debajo de "Mi panel"): el panel
             // /admin/correo/ usa esta misma sesión de Google, sin otra contraseña.
+            // "Ver planes" ya no va en este menú (pedido del usuario, 2026-12-04).
             MotorAuth.getProfile().then(function (r) {
                 var p = r && r.data;
                 if (!p || p.role !== 'superadmin') return;
                 var panel = document.getElementById('nav-profile-panel');
                 if (panel) panel.setAttribute('href', '/paginas/gestion/');
-                var planes = menu.querySelector('a[href="/paginas/planes/"]');
-                if (planes && !document.getElementById('nav-profile-correo')) {
+                if (panel && panel.parentNode === menu && !document.getElementById('nav-profile-correo')) {
                     var correo = document.createElement('a');
                     correo.href = '/admin/correo/';
                     correo.className = 'nav-profile-item';
                     correo.id = 'nav-profile-correo';
                     correo.innerHTML = '<i class="fas fa-envelope"></i> Correo';
-                    planes.insertAdjacentElement('afterend', correo);
+                    panel.insertAdjacentElement('afterend', correo);
                 }
             });
 
