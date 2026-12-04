@@ -1986,7 +1986,6 @@ document.addEventListener("DOMContentLoaded", () => {
             effect: 'Efecto: ',
             view: 'Ver Análisis',
             cta_primary: 'Escalar mis resultados',
-            cta_secondary: 'Ver Proceso',
             more: 'Ver más casos',
             less: 'Ver menos',
         },
@@ -1997,7 +1996,6 @@ document.addEventListener("DOMContentLoaded", () => {
             effect: 'Effect: ',
             view: 'View Analysis',
             cta_primary: 'Scale my results',
-            cta_secondary: 'See the Process',
             more: 'See more cases',
             less: 'See less',
         }
@@ -2262,8 +2260,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 </div>
             </div>
             <div class="story-cta-group">
-                <button class="story-cta-primary">${ui.cta_primary}</button>
-                <button class="story-cta-secondary">${ui.cta_secondary}</button>
+                <a href="#contacto" class="story-cta-primary">${ui.cta_primary}</a>
             </div>
         `;
 
@@ -2273,6 +2270,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Events
     if (storyClose) storyClose.addEventListener('click', closeStory);
+
+    // «Escalar mis resultados»: cierra la historia y baja al formulario de contacto.
+    if (storyRight) {
+        storyRight.addEventListener('click', (e) => {
+            if (!e.target.closest('.story-cta-primary')) return;
+            e.preventDefault();
+            closeStory();
+            const contacto = document.getElementById('contacto');
+            if (contacto) contacto.scrollIntoView({ behavior: 'smooth' });
+        });
+    }
 
     const storyTouchCenter = document.getElementById('story-touch-center');
 

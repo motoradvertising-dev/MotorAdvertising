@@ -3242,6 +3242,9 @@ footer {
 
 .story-cta-primary {
     flex: 1;
+    display: block;
+    text-align: center;
+    text-decoration: none;
     background: #fff;
     color: #000;
     font-family: var(--font-heading);
@@ -3258,25 +3261,6 @@ footer {
 
 .story-cta-primary:hover {
     background: #0F394A;
-}
-
-.story-cta-secondary {
-    padding: 18px 32px;
-    background: #262626;
-    color: #fff;
-    font-family: var(--font-heading);
-    font-weight: 900;
-    border-radius: 16px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    cursor: pointer;
-    text-transform: uppercase;
-    letter-spacing: -0.05em;
-    font-size: 0.75rem;
-    transition: all 0.3s;
-}
-
-.story-cta-secondary:hover {
-    background: #404040;
 }
 
 /* Conversational Scroll Section */
