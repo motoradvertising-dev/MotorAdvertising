@@ -346,10 +346,11 @@
                 <div class="video-player-wrap">
                     <!-- Se reproduce solo y sin sonido. Es la versión que arma Cloudinary sin audio
                          (ac_none) y con calidad automática (q_auto): 3,5 MB en vez de los 70 MB del
-                         archivo original. El script de abajo pone el src cuando la sección se acerca
-                         a la pantalla y lo pausa cuando sale. El póster es el primer cuadro (so_0). -->
+                         archivo original. El script de abajo pide el póster (el primer cuadro, so_0)
+                         y los datos del video cuando la sección se acerca, lo reproduce cuando se ve
+                         y lo pausa cuando sale. -->
                     <video class="svc-video" id="svc-video" muted loop playsinline preload="none" disablepictureinpicture disableremoteplayback
-                        poster="https://res.cloudinary.com/dhw9jix2n/video/upload/so_0,w_1280,q_auto/v1796375400/Kitchen_Re_Design_humyii.jpg"
+                        data-poster="https://res.cloudinary.com/dhw9jix2n/video/upload/so_0,w_1280,q_auto/v1796375400/Kitchen_Re_Design_humyii.jpg"
                         data-src="https://res.cloudinary.com/dhw9jix2n/video/upload/ac_none,q_auto/v1796375400/Kitchen_Re_Design_humyii.mp4"
                         aria-label="Muestra de producción audiovisual: recorrido por una cocina"></video>
                     <button type="button" class="video-toggle" id="svc-video-btn" aria-label="Reproducir el video"><i class="fas fa-play" aria-hidden="true"></i></button>
@@ -667,8 +668,10 @@
     document.querySelectorAll('.chat-card').forEach(c=>chatObs.observe(c));
 
     /* ===== SECTION 5: VIDEO DE AUDIOVISUAL ===== */
-    // Se reproduce solo y sin sonido. El archivo se pide recién cuando la sección se acerca a la
-    // pantalla y el video se pausa cuando sale (ahorra datos del visitante y ancho de banda de Cloudinary).
+    // Se reproduce solo y sin sonido. Cuando la sección está a media pantalla de distancia se piden el
+    // póster y los datos del video (unos 130 KB); el archivo entero baja recién cuando se ve al menos la
+    // mitad del video, y se pausa cuando deja de verse (ahorra datos del visitante y ancho de banda de
+    // Cloudinary). Espera 0,6 s antes de arrancar: el scroll de las pestañas pasa por aquí sin iniciarlo.
     // El botón lo pausa (un video que se mueve sin parar debe poder detenerse) y sirve para iniciarlo
     // donde el navegador no deja reproducir solo, como el iPhone en modo de bajo consumo.
     // No depende de prefers-reduced-motion: se pidió que arranque solo; quien quiera lo pausa.
@@ -680,7 +683,7 @@
             es:{video:'Muestra de producción audiovisual: recorrido por una cocina',pausar:'Pausar el video',reproducir:'Reproducir el video'},
             en:{video:'Audiovisual production sample: a kitchen walkthrough',pausar:'Pause the video',reproducir:'Play the video'}
         };
-        let cargado=false,pausaManual=false;
+        let cargado=false,pausaManual=false,espera=0;
         v.muted=true;
         const pintar=()=>{
             const t=TXT[document.documentElement.lang]||TXT.es;
@@ -688,20 +691,35 @@
             btn.setAttribute('aria-label',v.paused?t.reproducir:t.pausar);
             v.setAttribute('aria-label',t.video);
         };
+        const preparar=()=>{
+            if(cargado)return;
+            cargado=true;
+            if(v.dataset.poster&&!v.getAttribute('poster'))v.poster=v.dataset.poster;
+            v.preload='metadata';
+            v.src=v.dataset.src;
+        };
         const reproducir=()=>{
-            if(!cargado){cargado=true;v.src=v.dataset.src;}
+            preparar();
             const p=v.play();
             if(p&&p.catch)p.catch(pintar); // no lo dejaron arrancar solo: queda el botón de reproducir
         };
         v.addEventListener('play',pintar);
         v.addEventListener('pause',pintar);
+        // Si la descarga falla (sin señal un momento), el próximo toque o la próxima llegada la repite.
+        // pause(): Safari deja paused en false tras el error y el botón diría «Pausar».
+        v.addEventListener('error',()=>{cargado=false;v.pause();});
         btn.addEventListener('click',()=>{if(v.paused){pausaManual=false;reproducir();}else{pausaManual=true;v.pause();}});
         // script.js cambia <html lang> al elegir el idioma: así se traducen el botón y la descripción.
         new MutationObserver(pintar).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+        new IntersectionObserver((es,o)=>{
+            if(es.some(e=>e.isIntersecting)){o.disconnect();preparar();}
+        },{rootMargin:'50% 0px'}).observe(v);
+        // «Se ve» = al menos la mitad del video en pantalla (isIntersecting es true con un solo píxel).
         new IntersectionObserver(es=>{es.forEach(e=>{
-            if(e.isIntersecting){if(!pausaManual)reproducir();}
+            clearTimeout(espera);
+            if(e.intersectionRatio>=.5){if(!pausaManual)espera=setTimeout(reproducir,600);}
             else if(!v.paused)v.pause();
-        });},{rootMargin:'50% 0px'}).observe(v);
+        });},{threshold:[0,.5]}).observe(v);
         pintar();
     })();
 
