@@ -562,24 +562,6 @@ if (document.getElementById('profesional-contact-form')) {
           tags: ["Corporativo", "Leads"],
           tags_en: ["Corporate", "Leads"],
           url: "https://gmcgraniteinc.com/"
-        },
-        {
-          id: 3,
-          slug: 'fintech-corporate',
-          title: "NEXUS FINTECH",
-          category: "CORPORATIVO",
-          category_en: "CORPORATE",
-          year: "2023",
-          description: "Sitio corporativo para servicios financieros con altos estándares de seguridad.",
-          description_en: "Corporate website for financial services with high security standards.",
-          platform: "Webflow",
-          objective: "Autoridad",
-          objective_en: "Authority",
-          features: ["Seguridad", "Blog"],
-          image: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&q=80&w=1000",
-          tags: ["Marca", "Seguridad"],
-          tags_en: ["Brand", "Security"],
-          url: "https://nexus-fintech.example.com"
         }
     ];
 
