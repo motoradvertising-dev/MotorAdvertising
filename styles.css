@@ -3274,7 +3274,16 @@ footer {
 .conversational-scroll-section {
     position: relative;
     background: transparent;
-    padding-bottom: 30vh;
+    /* Hueco negro entre los personajes (al terminar el chat) y el título de Servicios.
+       Antes medía: lo libre bajo la imagen fija, (100svh - alto imagen)/2, + 30vh de
+       relleno + 84px de arriba de Servicios. El usuario pidió la mitad en todos los
+       tamaños (2026-12-04): este margen deja exactamente la mitad de ese total.
+       Sale negativo en algunas pantallas; solo se monta sobre la parte vacía del
+       .sticky-bg, que no recibe clics. */
+    padding-bottom: 0;
+    --conv-img-h: calc(var(--conv-pers) * 1068 / 1080); /* proporción de la imagen */
+    margin-bottom: calc(15vh - (100vh - var(--conv-img-h)) / 4 - 42px);
+    margin-bottom: calc(15vh - (100svh - var(--conv-img-h)) / 4 - 42px);
     /* El anclaje de scroll del navegador usa el .sticky-bg pegado como
        referencia y aplica "correcciones" gigantes al subir en móvil
        (salta a otra sección). Aquí todo anima solo transform/opacity,
