@@ -165,23 +165,27 @@ window.addEventListener('scroll', throttle(() => {
         if (!isVisible) return;
         
         ctx.clearRect(0, 0, width, height);
+        for (let i = 0; i < particles.length; i++) particles[i].update();
+
+        // Todas las líneas van en un solo trazo: antes era un stroke() por línea
+        // (~100 por cuadro), y este fondo ahora también se ve detrás de los personajes.
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)'; // More visible lines
         ctx.lineWidth = 0.8;
+        ctx.beginPath();
         for (let i = 0; i < particles.length; i++) {
-            particles[i].update();
-            particles[i].draw();
+            const a = particles[i];
             for (let j = i + 1; j < particles.length; j++) {
-                const dx = particles[i].x - particles[j].x;
-                const dy = particles[i].y - particles[j].y;
-                const distSq = dx * dx + dy * dy;
-                if (distSq < 22500) { // 150 * 150
-                    ctx.beginPath();
-                    ctx.moveTo(particles[i].x, particles[i].y);
-                    ctx.lineTo(particles[j].x, particles[j].y);
-                    ctx.stroke();
+                const b = particles[j];
+                const dx = a.x - b.x;
+                const dy = a.y - b.y;
+                if (dx * dx + dy * dy < 22500) { // 150 * 150
+                    ctx.moveTo(a.x, a.y);
+                    ctx.lineTo(b.x, b.y);
                 }
             }
         }
+        ctx.stroke();
+        for (let i = 0; i < particles.length; i++) particles[i].draw();
 
         animationFrameId = requestAnimationFrame(animateParticles);
     }
@@ -194,9 +198,12 @@ window.addEventListener('scroll', throttle(() => {
 })();
 
 // Conversational Scroll Logic
+// Donde el navegador anima los globos con el propio scroll (animation-timeline,
+// ver styles.css) no hace falta nada aquí. Si no, se marcan .visible al entrar.
 document.addEventListener("DOMContentLoaded", () => {
     const messages = document.querySelectorAll(".conversation-msg");
-    if (messages.length > 0) {
+    const conScroll = window.CSS && CSS.supports && CSS.supports('animation-timeline: view()');
+    if (messages.length > 0 && !conScroll) {
         const observer = new IntersectionObserver((entries) => {
             entries.forEach(entry => {
                 if (entry.isIntersecting) {

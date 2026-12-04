@@ -17,7 +17,7 @@
     <meta name="twitter:card" content="summary_large_image">
 
     <link rel="icon" type="image/png" href="/assets/favicon.png?v=3">
-    <link rel="stylesheet" href="/styles.css?v=5.7">
+    <link rel="stylesheet" href="/styles.css?v=5.8">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
@@ -200,8 +200,12 @@
             <div class="sticky-bg">
                 <div class="sticky-character">
                     <!-- width/height reservan el espacio: sin ellos, la carga lazy
-                         dentro del subtree sticky producía un layout shift. -->
-                    <img src="/assets/motor-leadership-characters.png" alt="Motor Advertising Leadership Characters" width="1080" height="1068" loading="lazy">
+                         dentro del subtree sticky producía un layout shift.
+                         WebP de 56 KB (30 KB en móvil); el PNG de 850 KB queda de respaldo. -->
+                    <picture>
+                        <source type="image/webp" srcset="/assets/motor-leadership-characters-600.webp 600w, /assets/motor-leadership-characters.webp 1080w" sizes="(max-width: 768px) 300px, 480px">
+                        <img src="/assets/motor-leadership-characters.png" alt="Motor Advertising Leadership Characters" width="1080" height="1068" loading="lazy" decoding="async">
+                    </picture>
                 </div>
             </div>
 
@@ -926,7 +930,7 @@
 
     <div class="overlay"></div>
 
-    <script src="/script.js?v=6.7" defer></script>
+    <script src="/script.js?v=6.8" defer></script>
     <script src="/assets/js/scheduler.js?v=1.2" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
     <script src="/assets/js/auth.js?v=1.4" defer></script>
