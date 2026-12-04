@@ -36,11 +36,14 @@
     responder_todos: 'Responder a todos',
     reenviar: 'Reenviar'
   };
+  // Los correos se ven en oscuro, como el resto del panel (pedido del usuario,
+  // 2026-12-04: «ni siquiera los correos los quiero en blanco»). El fondo es el de
+  // la tarjeta del mensaje (--superficie sobre negro) para que el marco no se note.
   var ESTILO_MARCO =
-    'html,body{margin:0}' +
-    'body{padding:14px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#1b1b1b;background:#fff;overflow-wrap:anywhere;word-break:break-word}' +
+    ':root{color-scheme:dark}html,body{margin:0;background:#0a0a0a}' +
+    'body{padding:14px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#e6e6e6;overflow-wrap:anywhere;word-break:break-word}' +
     'img{max-width:100%;height:auto}pre{white-space:pre-wrap;font-family:inherit;margin:0}table{max-width:100%}' +
-    'blockquote{margin:0 0 0 6px;padding-left:10px;border-left:3px solid #ddd;color:#555}a{color:#0F394A}';
+    'blockquote{margin:0 0 0 6px;padding-left:10px;border-left:3px solid #333;color:#a0a0a0}a{color:#59a8c4}';
 
   var estado = {
     bloqueado: false,
@@ -302,6 +305,102 @@
     } catch (e) { /* sin acceso: se queda con la altura mínima */ }
   }
 
+  // ---------------------------------------------------- modo oscuro de correos
+  // Como Gmail y Outlook en el celular: los fondos claros pasan a oscuros y los
+  // textos oscuros a claros, conservando el tono (un botón azul sigue azul, un
+  // aviso amarillo pasa a dorado oscuro). Se hace al cargar el marco, sobre los
+  // estilos ya calculados, porque los correos ponen sus colores en <style>, en
+  // style="" y en atributos viejos (bgcolor, <font color>). Las imágenes no se tocan.
+  function colorDe(txt) {
+    var m = /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)\s*(?:[,\/]\s*([\d.]+)(%?))?\s*\)$/.exec(txt || '');
+    if (!m) return null;
+    return { r: +m[1], g: +m[2], b: +m[3], a: m[4] == null ? 1 : parseFloat(m[4]) / (m[5] ? 100 : 1) };
+  }
+
+  function luminancia(c) {
+    function lin(v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+    return 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);
+  }
+
+  function aHsl(c) {
+    var r = c.r / 255, g = c.g / 255, b = c.b / 255;
+    var max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, h = 0, s = 0;
+    if (max !== min) {
+      var d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      h = (max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4) / 6;
+    }
+    return { h: h, s: s, l: l };
+  }
+
+  function deHsl(h, s, l) {
+    l = Math.min(1, Math.max(0, l));
+    if (!s) { var v = Math.round(l * 255); return { r: v, g: v, b: v }; }
+    var q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+    function t(x) {
+      x = x < 0 ? x + 1 : x > 1 ? x - 1 : x;
+      return x < 1 / 6 ? p + (q - p) * 6 * x : x < 1 / 2 ? q : x < 2 / 3 ? p + (q - p) * (2 / 3 - x) * 6 : p;
+    }
+    return { r: Math.round(t(h + 1 / 3) * 255), g: Math.round(t(h) * 255), b: Math.round(t(h - 1 / 3) * 255) };
+  }
+
+  function cssColor(rgb, a) {
+    return 'rgba(' + rgb.r + ', ' + rgb.g + ', ' + rgb.b + ', ' + a + ')';
+  }
+
+  // Claro → oscuro con el mismo tono. «base» es la luz que toma el blanco (fondos
+  // 0.04 = el del marco; bordes 0.1, un poco más claros para que se sigan viendo)
+  // y «techo» la luminancia máxima, para que el texto claro encima se lea siempre.
+  function aOscuro(c, base, techo) {
+    var hsl = aHsl(c), L = Math.min(hsl.l, base + (1 - hsl.l) * 0.6), rgb = deHsl(hsl.h, hsl.s, L);
+    while (luminancia(rgb) > techo && L > 0.02) { L -= 0.02; rgb = deHsl(hsl.h, hsl.s, L); }
+    return cssColor(rgb, c.a);
+  }
+
+  // Oscuro → claro: el negro queda en #e6e6e6 y los colores suben hasta leerse bien.
+  function aClaro(c) {
+    var hsl = aHsl(c), L = Math.max(hsl.l, 0.9 - hsl.l * 0.5), rgb = deHsl(hsl.h, hsl.s, L);
+    while (luminancia(rgb) < 0.3 && L < 0.95) { L += 0.03; rgb = deHsl(hsl.h, hsl.s, L); }
+    return cssColor(rgb, c.a);
+  }
+
+  function oscurecerCorreo(d) {
+    if (!d || !d.body || d.documentElement.hasAttribute('data-mc-oscuro')) return;
+    d.documentElement.setAttribute('data-mc-oscuro', '');
+    var win = d.defaultView;
+    var nodos = [d.body].concat(Array.prototype.slice.call(d.body.querySelectorAll('*')));
+    var cambios = [];
+    // Primero se leen todos los colores y después se escriben: si se escribiera
+    // sobre la marcha, los hijos heredarían el color ya cambiado del padre.
+    nodos.forEach(function (n) {
+      if (n.tagName === 'STYLE' || n.tagName === 'BR') return;
+      var cs = win.getComputedStyle(n), props = [];
+      var fondo = colorDe(cs.backgroundColor);
+      if (fondo && fondo.a > 0 && luminancia(fondo) > 0.3) props.push(['background-color', aOscuro(fondo, 0.04, 0.06)]);
+      var img = cs.backgroundImage || '';
+      if (img.indexOf('gradient(') >= 0) {
+        var paradas = (img.match(/rgba?\([^)]*\)/g) || []).map(colorDe).filter(Boolean);
+        var claras = paradas.filter(function (p) { return p.a > 0 && luminancia(p) > 0.3; });
+        if (claras.length && claras.length === paradas.filter(function (p) { return p.a > 0; }).length) {
+          props.push(['background-image', 'none']);
+          props.push(['background-color', aOscuro(claras[0], 0.04, 0.06)]);
+        }
+      }
+      var texto = colorDe(cs.color);
+      if (texto && luminancia(texto) < 0.4) props.push(['color', aClaro(texto)]);
+      ['top', 'right', 'bottom', 'left'].forEach(function (lado) {
+        var estilo = cs.getPropertyValue('border-' + lado + '-style');
+        if (estilo === 'none' || estilo === 'hidden' || !parseFloat(cs.getPropertyValue('border-' + lado + '-width'))) return;
+        var b = colorDe(cs.getPropertyValue('border-' + lado + '-color'));
+        if (b && b.a > 0 && luminancia(b) > 0.3) props.push(['border-' + lado + '-color', aOscuro(b, 0.1, 0.1)]);
+      });
+      if (props.length) cambios.push([n, props]);
+    });
+    cambios.forEach(function (x) {
+      x[1].forEach(function (p) { x[0].style.setProperty(p[0], p[1], 'important'); });
+    });
+  }
+
   function crearMarco(c, permitirImagenes) {
     var limpio = c.html ? limpiarHtml(c.html) : null;
     var cuerpo = limpio != null ? limpio : '<pre>' + escaparHtml(c.text || '(Sin contenido)') + '</pre>';
@@ -317,7 +416,10 @@
       '<meta http-equiv="Content-Security-Policy" content="' + csp + '">' +
       '<meta name="referrer" content="no-referrer">' +
       '<style>' + ESTILO_MARCO + '</style></head><body>' + cuerpo + '</body></html>';
+    f.style.visibility = 'hidden'; // hasta pasarlo a oscuro: sin destello blanco
     f.addEventListener('load', function () {
+      try { oscurecerCorreo(f.contentDocument); } catch (e) { /* se queda con sus colores */ }
+      f.style.visibility = '';
       ajustarAltura(f);
       try {
         Array.prototype.forEach.call(f.contentDocument.images, function (img) {
